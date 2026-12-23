@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Jika di-host di GitHub Pages, isi content dengan URL backend Node.js publik (mis. https://api-anda.example.com). Biarkan kosong di AI Studio. -->
+  <meta name="api-base-url" content="" />
   <title>TireCheck AI — Inspeksi 4 Ban, PDF A4 Vector HD &amp; Kirim WhatsApp</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -859,6 +861,15 @@ function doPost(e) {
     };
     let workspaceInfo = null;
     let driveConfirmResolver = null;
+    const API_BASE_URL = (() => {
+      const meta = document.querySelector('meta[name="api-base-url"]');
+      const raw = (meta?.getAttribute('content') || '').trim().replace(/\/+$/, '');
+      return /^https?:\/\/[^/\s]+/i.test(raw) ? raw : '';
+    })();
+    function apiUrl(path) {
+      return `${API_BASE_URL}${path}`;
+    }
+
     let serverBackendAvailable = false;
     let configCheckDone = false;
     let autoSaveConfigured = false;
@@ -1263,7 +1274,7 @@ function doPost(e) {
       renderTireCard(k);
 
       try {
-        const res = await fetch('/api/analyze-tire', {
+        const res = await fetch(apiUrl('/api/analyze-tire'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2163,7 +2174,7 @@ function doPost(e) {
           folderId: settings.driveFolderId || DEFAULT_DRIVE_FOLDER_ID,
           spreadsheetId: settings.spreadsheetId || DEFAULT_SPREADSHEET_ID
         });
-        const resp = await fetch(`/api/workspace/info?${params.toString()}`, {
+        const resp = await fetch(apiUrl(`/api/workspace/info?${params.toString()}`), {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (resp.status === 401) {
@@ -2188,7 +2199,7 @@ function doPost(e) {
 
     async function loadWorkspaceServerConfig() {
       try {
-        const resp = await fetch('/api/workspace/config');
+        const resp = await fetch(apiUrl('/api/workspace/config'));
         const ct = (resp.headers.get('content-type') || '').toLowerCase();
         if (!resp.ok || !ct.includes('application/json')) {
           serverBackendAvailable = false;
@@ -2251,7 +2262,7 @@ function doPost(e) {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 45000);
           try {
-            resp = await fetch('/api/workspace/save-report-auto', {
+            resp = await fetch(apiUrl('/api/workspace/save-report-auto'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               signal: controller.signal,
