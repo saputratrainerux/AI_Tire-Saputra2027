@@ -1,0 +1,17 @@
+{
+  "name": "tirecheck-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TireCheck AI — Inspeksi 4 Ban, PDF A4 Vector HD & Kirim WhatsApp",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "express": "^4.21.2"
+  }
+}

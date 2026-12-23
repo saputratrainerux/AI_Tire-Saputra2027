@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TireCheck AI — Inspeksi 4 Ban, PDF A4 Vector HD &amp; Kirim WhatsApp</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF 2.5.1 CDN (Native Vector PDF Engine) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0f172a',
+            diagRed: '#dc2626',
+            safe: '#059669',
+            warn: '#d97706',
+            waGreen: '#16a34a'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar ringan */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* A4 Preview Container */
+    .a4-scale-outer {
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+    .a4-sheet {
+      width: 794px;   /* 210mm @ 96dpi */
+      min-height: 1123px; /* 297mm @ 96dpi */
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      transform-origin: top center;
+      box-sizing: border-box;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spin { animation: spin 0.9s linear infinite; }
+
+    /* Official-style Sign in with Google button */
+    .gsi-material-button {
+      -moz-user-select: none;
+      -webkit-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      appearance: none;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      color: #1f2937;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      height: 36px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .gsi-material-button:hover {
+      background-color: #f8fafc;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+    }
+    .gsi-material-button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .gsi-material-button-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* CSS Print Cadangan A4 Portrait */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      header, nav, .no-print, #toast-container, #whatsappModal, #settingsModal, #stickyMobileBar, footer {
+        display: none !important;
+      }
+      main {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #step-1, #step-2, #step-4 {
+        display: none !important;
+      }
+      #step-3 {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .a4-scale-outer {
+        display: block !important;
+        height: auto !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      .a4-sheet {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        transform: none !important;
+        margin: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <header class="bg-navy text-white sticky top-0 z-40 shadow-md no-print">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 relative overflow-hidden">
+          <div class="absolute bottom-0 inset-x-0 h-1 bg-diagRed"></div>
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="3.5"/>
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight flex items-center gap-1.5">
+            TireCheck <span class="text-diagRed">AI</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded">A4 Vector HD</span>
+          </h1>
+          <p class="text-[11px] text-slate-300 truncate">Inspeksi 4 Ban • PDF Vector &amp; Kirim WhatsApp</p>
+        </div>
+      </div>
+
+      <!-- Right Header Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-fill-sample" type="button" class="px-2.5 sm:px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <span class="hidden sm:inline">Isi Data Contoh</span>
+          <span class="sm:hidden">Contoh</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="px-2.5 sm:px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition flex items-center gap-1.5 relative">
+          <svg class="w-4 h-4 text-slate-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="hidden sm:inline">Pengaturan</span>
+          <span id="dot-settings-status" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step Navigation Tabs -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto px-2 sm:px-6 flex">
+        <button data-step="1" class="step-btn flex-1 min-w-[100px] py-3 px-2 text-xs sm:text-sm font-bold border-b-[3px] border-diagRed text-diagRed flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+          <span class="step-num w-5 h-5 rounded-full bg-diagRed text-white text-[11px] flex items-center justify-center">1</span>
+          <span>Data Kendaraan</span>
+        </button>
+        <button data-step="2" class="step-btn flex-1 min-w-[100px] py-3 px-2 text-xs sm:text-sm font-semibold border-b-[3px] border-transparent hover:text-navy flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+          <span class="step-num w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[11px] flex items-center justify-center">2</span>
+          <span>Inspeksi 4 Ban</span>
+        </button>
+        <button data-step="3" class="step-btn flex-1 min-w-[100px] py-3 px-2 text-xs sm:text-sm font-semibold border-b-[3px] border-transparent hover:text-navy flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+          <span class="step-num w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[11px] flex items-center justify-center">3</span>
+          <span>Pratinjau PDF</span>
+        </button>
+        <button data-step="4" class="step-btn flex-1 min-w-[100px] py-3 px-2 text-xs sm:text-sm font-semibold border-b-[3px] border-transparent hover:text-navy flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+          <span class="step-num w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[11px] flex items-center justify-center">4</span>
+          <span>Ekspor &amp; Kirim</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24">
+
+    <!-- ==================== STEP 1: DATA KENDARAAN & PELANGGAN ==================== -->
+    <section id="step-1" class="step-section space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-navy text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Langkah 1 — Data Kendaraan &amp; Pelanggan</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Tanpa login. Data otomatis masuk ke PDF A4 Vector HD, Google Drive pemilik &amp; pesan WhatsApp.</p>
+          </div>
+          <span id="badge-step1-doc" class="self-start sm:self-auto font-mono text-[11px] font-bold bg-white/10 border border-white/20 px-2.5 py-1 rounded-lg">TC-20261221-0000</span>
+        </div>
+
+        <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label for="inp-customer" class="block text-xs font-bold text-slate-700 mb-1">Nama Pelanggan *</label>
+            <input id="inp-customer" type="text" placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div>
+            <label for="inp-phone" class="block text-xs font-bold text-slate-700 mb-1">No. HP / WhatsApp Pelanggan</label>
+            <input id="inp-phone" type="tel" placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-waGreen/30 focus:border-waGreen" />
+            <p id="phone-preview-hint" class="text-[10px] text-slate-500 mt-1">Otomatis dinormalisasi ke format +62 untuk kirim WhatsApp.</p>
+          </div>
+          <div>
+            <label for="inp-nopol" class="block text-xs font-bold text-slate-700 mb-1">No. Polisi *</label>
+            <input id="inp-nopol" type="text" placeholder="Contoh: B 1482 KPR" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-bold tracking-wide focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div>
+            <label for="inp-vehicle" class="block text-xs font-bold text-slate-700 mb-1">Merk / Model / Tahun *</label>
+            <input id="inp-vehicle" type="text" placeholder="Contoh: Toyota Innova Zenix Hybrid 2024" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div>
+            <label for="inp-odometer" class="block text-xs font-bold text-slate-700 mb-1">Odometer (KM)</label>
+            <input id="inp-odometer" type="number" min="0" placeholder="Contoh: 28500" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div>
+            <label for="inp-date" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Inspeksi *</label>
+            <input id="inp-date" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div>
+            <label for="inp-inspector" class="block text-xs font-bold text-slate-700 mb-1">Pemeriksa / Service Advisor</label>
+            <input id="inp-inspector" type="text" placeholder="Contoh: Rizky Pratama (SA)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="inp-branch" class="block text-xs font-bold text-slate-700 mb-1">Bengkel / Cabang (Editable)</label>
+            <input id="inp-branch" type="text" placeholder="Contoh: Bengkel Diagnostik Ban Nusantara - Jakarta" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label for="inp-notes" class="block text-xs font-bold text-slate-700 mb-1">Catatan Umum / Keluhan Pelanggan</label>
+            <textarea id="inp-notes" rows="2" placeholder="Contoh: Mohon pengecekan 4 ban sebelum perjalanan luar kota. Setir terasa sedikit bergetar di kecepatan tinggi." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30 focus:border-diagRed"></textarea>
+          </div>
+        </div>
+
+        <div class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-slate-600">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Seluruh input 4 ban otomatis di-reset bersih setiap halaman dimuat ulang.</span>
+          </div>
+          <button type="button" onclick="goToStep(2)" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-diagRed hover:bg-red-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            Lanjut ke Inspeksi 4 Ban
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: INSPEKSI AI 4 BAN ==================== -->
+    <section id="step-2" class="step-section hidden space-y-5">
+      <!-- Top Interactive Overview -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row items-center gap-6">
+          <div class="w-full max-w-[270px] shrink-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center mb-1">Diagram Mobil Interaktif</p>
+            <div id="interactive-car-container" class="flex justify-center"></div>
+            <p class="text-[10px] text-slate-400 text-center mt-1">Klik salah satu ban untuk lompat ke kartu detail</p>
+          </div>
+          <div class="flex-1 w-full space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-navy">Langkah 2 — Inspeksi AI 4 Ban (FL, FR, RL, RR)</h2>
+                <p class="text-xs text-slate-500">Upload/ambil foto Alur Ban &amp; Kode DOT, lalu jalankan Analisa AI atau isi manual.</p>
+              </div>
+              <span id="step2-overall-badge" class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-extrabold border bg-slate-100 text-slate-600 border-slate-300">BELUM LENGKAP</span>
+            </div>
+
+            <!-- 4 Quick Status Tiles -->
+            <div id="quick-tiles" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button id="btn-analyze-all" type="button" onclick="analyzeAllTires()" class="flex-1 py-3 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Analisa Semua dengan AI
+              </button>
+              <button type="button" onclick="goToStep(3)" class="py-3 px-5 rounded-xl bg-diagRed hover:bg-red-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                Pratinjau PDF A4 →
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-safe"></span> Alur &ge; 3.0mm | Usia &lt; 3 thn</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-warn"></span> Alur 1.6-2.9mm | Usia 3-4.9 thn</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-diagRed"></span> Alur &lt; 1.6mm | Usia &ge; 5 thn</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tire Cards -->
+      <div id="tire-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button type="button" onclick="goToStep(1)" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition">← Data Kendaraan</button>
+        <button type="button" onclick="goToStep(3)" class="px-6 py-2.5 rounded-xl bg-diagRed hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Pratinjau PDF A4 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: PRATINJAU LAPORAN PDF A4 ==================== -->
+    <section id="step-3" class="step-section hidden space-y-4">
+      <!-- Action Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-base font-bold text-navy">Langkah 3 — Pratinjau Laporan PDF A4 Vector HD (2 Halaman)</h2>
+          <p class="text-xs text-slate-500">Hasil unduhan PDF menggunakan Native Vector jsPDF (210 &times; 297 mm) — tajam di zoom 1000%, anti-terpotong.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="downloadVectorPdf()" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Unduh PDF A4 HD
+          </button>
+          <button type="button" onclick="openWhatsAppModal()" class="px-4 py-2.5 rounded-xl bg-waGreen hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.22-3.7.97.99-3.61-.24-.37a9.88 9.88 0 0 1-1.52-5.23c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.46-4.44 9.84-9.9 9.84zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+            Kirim WhatsApp (PDF A4)
+          </button>
+          <button type="button" onclick="uploadPdfToDrive()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-xs font-bold flex items-center gap-1.5 border border-slate-300 transition">
+            <svg class="w-4 h-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/></svg>
+            Simpan Drive
+          </button>
+          <button type="button" onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 border border-slate-300 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Cetak A4
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 Visual Preview Sheets -->
+      <div class="space-y-5">
+        <div id="preview-outer-1" class="a4-scale-outer">
+          <div id="preview-sheet-1" class="a4-sheet rounded-lg overflow-hidden"></div>
+        </div>
+        <div id="preview-outer-2" class="a4-scale-outer">
+          <div id="preview-sheet-2" class="a4-sheet rounded-lg overflow-hidden"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 no-print">
+        <button type="button" onclick="goToStep(2)" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition">← Edit 4 Ban</button>
+        <button type="button" onclick="goToStep(4)" class="px-6 py-2.5 rounded-xl bg-diagRed hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Ekspor &amp; Kirim →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: EKSPOR, GOOGLE DRIVE & RIWAYAT ==================== -->
+    <section id="step-4" class="step-section hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Main Export Panel -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-navy text-white px-5 py-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Langkah 4 — Ekspor PDF, Google Drive &amp; WhatsApp</h2>
+              <p class="text-xs text-slate-300">PDF A4 Vector HD siap diunduh, dikirim via WhatsApp, atau disimpan otomatis ke Google Drive pemilik.</p>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- File metadata box -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nama File PDF &amp; Spesifikasi</p>
+                <p id="export-filename" class="text-sm font-mono font-bold text-navy truncate">TireCheck_TANPANOPOL_20261221.pdf</p>
+                <p id="export-filemeta" class="text-xs text-slate-600 mt-0.5">Format: <b>A4 Vector HD (210 &times; 297 mm)</b> • Ukuran: <span id="export-filesize">Siap dibuat</span></p>
+              </div>
+              <span id="export-drive-badge" class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0">Drive Belum Diatur</span>
+            </div>
+
+            <!-- Primary Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" onclick="downloadVectorPdf()" class="py-3.5 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Unduh PDF A4 Vector HD
+              </button>
+              <button type="button" onclick="openWhatsAppModal()" class="py-3.5 px-4 rounded-xl bg-waGreen hover:bg-green-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.22-3.7.97.99-3.61-.24-.37a9.88 9.88 0 0 1-1.52-5.23c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.46-4.44 9.84-9.9 9.84zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+                Kirim WhatsApp (PDF A4)
+              </button>
+              <button id="btn-upload-drive" type="button" onclick="uploadPdfToDrive()" class="py-3 px-4 rounded-xl bg-diagRed hover:bg-red-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/></svg>
+                Simpan ke Google Drive
+              </button>
+              <button type="button" onclick="window.print()" class="py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-navy font-bold text-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Cetak / Simpan A4 Browser
+              </button>
+            </div>
+
+            <!-- Owner-only Drive Info Box (shown only if server auto-save is unavailable) -->
+            <div id="drive-auth-prompt" class="hidden rounded-xl p-4 border border-amber-200 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-amber-900">Penyimpanan Google Drive Pemilik Belum Aktif</p>
+                <p class="text-[11px] text-amber-800 mt-0.5">Deploy <b>Code.gs</b> ke Google Apps Script (Akses: <i>Anyone</i>), lalu simpan URL Web App sebagai <code class="font-mono bg-amber-100 px-1 rounded">GOOGLE_APPS_SCRIPT_URL</code> di Settings &gt; Secrets.</p>
+              </div>
+              <button type="button" onclick="copyCodeGs()" class="px-3 py-2 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-xs font-bold whitespace-nowrap shrink-0">Salin Code.gs</button>
+            </div>
+
+            <!-- Drive Result Box -->
+            <div id="drive-status-box" class="hidden rounded-xl p-4 border text-xs sm:text-sm"></div>
+          </div>
+        </div>
+
+        <!-- Side Card: Config Summary (Visitor sees only owner Drive folder link) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-navy flex items-center gap-2">
+              <svg class="w-5 h-5 text-diagRed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              Status Integrasi
+            </h3>
+            <div class="space-y-2 text-xs bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Penyimpanan:</span>
+                <span id="status-gas-text" class="font-bold text-amber-600 truncate max-w-[175px]">Drive Pemilik</span>
+              </div>
+              <div class="flex justify-between items-center gap-2">
+                <span class="text-slate-500">Folder Drive:</span>
+                <a id="status-folder-link" href="https://drive.google.com/drive/folders/1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW" target="_blank" rel="noopener" class="font-bold text-blue-600 hover:underline truncate max-w-[165px]">Buka Folder Drive ↗</a>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">AI Vision:</span>
+                <span id="status-ai-text" class="font-bold text-safe">Aktif (Server)</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Model AI Vision:</span>
+                <span id="status-model-text" class="font-mono font-bold text-navy">gemini-helium</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500">Link PDF Saat Ini:</span>
+                <span id="status-drivelink-text" class="font-bold text-slate-500">Belum di-upload</span>
+              </div>
+            </div>
+            <p id="status-workspace-detail" class="text-[11px] text-slate-500 leading-relaxed">
+              Semua laporan PDF tersimpan otomatis hanya ke folder Google Drive pemilik tanpa login pengunjung.
+            </p>
+          </div>
+          <button type="button" onclick="openSettingsModal()" class="w-full py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-navy transition">
+            Pengaturan AI &amp; Bengkel
+          </button>
+        </div>
+      </div>
+
+      <!-- Riwayat Inspeksi Lokal -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-navy">Riwayat Inspeksi Lokal (localStorage)</h3>
+            <p class="text-[11px] text-slate-500">Simpan ringkasan &amp; link PDF Google Drive untuk kirim ulang WhatsApp kapan saja.</p>
+          </div>
+          <button type="button" onclick="clearHistory()" class="text-xs font-semibold text-diagRed hover:underline">Hapus Semua</button>
+        </div>
+        <div id="history-table-wrap" class="overflow-x-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- STICKY MOBILE BAR (Muncul di HP saat Step 3 & 4) -->
+  <div id="stickyMobileBar" class="hidden sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-3 py-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] flex gap-2 no-print">
+    <button type="button" onclick="downloadVectorPdf()" class="flex-1 py-2.5 px-3 rounded-xl bg-navy text-white text-xs font-bold flex items-center justify-center gap-1.5">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      PDF A4 HD
+    </button>
+    <button type="button" onclick="openWhatsAppModal()" class="flex-[1.3] py-2.5 px-3 rounded-xl bg-waGreen text-white text-xs font-bold flex items-center justify-center gap-1.5">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4z"/></svg>
+      Kirim WhatsApp
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-[11px] text-slate-500 no-print">
+    TireCheck AI — Laporan Diagnostik Standar A4 Vector HD (210 &times; 297 mm) • Publik &amp; Responsif
+  </footer>
+
+  <!-- ==================== MODAL: KIRIM WHATSAPP PDF A4 ==================== -->
+  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="bg-waGreen text-white px-5 py-4 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.22-3.7.97.99-3.61-.24-.37a9.88 9.88 0 0 1-1.52-5.23c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.46-4.44 9.84-9.9 9.84z"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base leading-tight">Kirim Laporan via WhatsApp (PDF A4)</h3>
+            <p class="text-[11px] text-green-100">File PDF Vector HD tajam &amp; ringan siap dikirim</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeWhatsAppModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Nomor WA -->
+        <div>
+          <label for="wa-phone-input" class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Tujuan</label>
+          <input id="wa-phone-input" type="tel" oninput="onWaPhoneInput()" placeholder="0812xxxx / kosongkan untuk pilih kontak manual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-waGreen/30 focus:border-waGreen" />
+          <p id="wa-phone-formatted" class="text-[11px] text-slate-500 mt-1">Format: belum diisi (tetap bisa kirim via Share Sheet / pilih kontak)</p>
+        </div>
+
+        <!-- Status PDF & Drive Link -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-slate-500">Status File PDF A4 HD</p>
+            <p id="wa-pdf-status" class="text-xs font-bold text-navy mt-0.5 truncate">Menyiapkan PDF...</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Link Google Drive</p>
+              <p id="wa-drive-status" class="text-xs font-bold text-slate-600 mt-0.5 truncate">Belum di-upload</p>
+            </div>
+            <button id="btn-wa-upload-drive" type="button" onclick="uploadDriveFromWaModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-navy text-white text-[10px] font-bold shrink-0 hover:bg-slate-800">Upload &amp; Sisipkan</button>
+          </div>
+        </div>
+
+        <!-- Pesan Preview -->
+        <div>
+          <label for="wa-message-text" class="block text-xs font-bold text-slate-700 mb-1">Pratinjau Pesan WhatsApp (Editable)</label>
+          <textarea id="wa-message-text" rows="7" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed font-sans focus:outline-none focus:ring-2 focus:ring-waGreen/30 focus:border-waGreen"></textarea>
+        </div>
+
+        <!-- Info Tips Container -->
+        <div id="wa-tips-box" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed"></div>
+
+        <!-- 3 Action Buttons -->
+        <div class="space-y-2 pt-1">
+          <button type="button" onclick="sendWaNativeShare()" class="w-full py-3 px-4 rounded-xl bg-waGreen hover:bg-green-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Kirim File PDF Langsung (HP / Share API)
+          </button>
+          <button type="button" onclick="sendWaOpenChatAndDownload()" class="w-full py-3 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Buka Chat WA + Unduh PDF A4
+          </button>
+          <button type="button" onclick="copyWaMessage()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+            Salin Teks Pesan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PENGATURAN AI & BENGKEL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Pengaturan AI Vision &amp; Bengkel</h3>
+          <p class="text-xs text-slate-300">Disimpan di perangkat Anda (localStorage)</p>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-navy">Folder Google Drive Tujuan</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 font-mono truncate">1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="copyCodeGs()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-navy text-xs font-bold whitespace-nowrap">Salin Code.gs</button>
+            <a id="settings-folder-link" href="https://drive.google.com/drive/folders/1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap">Buka Folder ↗</a>
+          </div>
+        </div>
+
+        <div>
+          <label for="set-ai-model" class="block text-xs font-bold text-slate-700 mb-1">Model AI Vision (Server)</label>
+          <select id="set-ai-model" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-diagRed/30">
+            <option value="gemini-helium">gemini-helium (Default)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="set-default-branch" class="block text-xs font-bold text-slate-700 mb-1">Default Nama Bengkel / Cabang</label>
+          <input id="set-default-branch" type="text" placeholder="Contoh: Bengkel Diagnostik Ban Nusantara" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-diagRed/30" />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">Batal</button>
+        <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-diagRed hover:bg-red-700 text-white text-xs font-bold">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI SIMPAN DRIVE & SHEETS ==================== -->
+  <div id="driveConfirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">Konfirmasi Simpan ke Drive &amp; Sheets</h3>
+          <p class="text-[11px] text-slate-300">Periksa tujuan penyimpanan sebelum melanjutkan</p>
+        </div>
+        <button type="button" onclick="resolveDriveConfirm(false)" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-700">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">File PDF:</span><span id="confirm-pdf-name" class="font-mono font-bold text-navy text-right truncate"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Ukuran File:</span><span id="confirm-pdf-size" class="font-bold text-navy"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Folder Drive:</span><span id="confirm-folder-name" class="font-bold text-blue-700 text-right truncate"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Spreadsheet:</span><span id="confirm-sheet-title" class="font-bold text-safe text-right truncate"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Tab Tujuan:</span><span id="confirm-sheet-tab" class="font-mono font-bold text-navy text-right"></span></div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900">
+          <p><b>Tindakan yang akan dilakukan:</b></p>
+          <ul class="list-disc pl-4 mt-1 space-y-0.5">
+            <li>Mengunggah file PDF A4 Vector HD ke folder Google Drive di atas dan membuka akses lihat melalui link agar dapat dibagikan via WhatsApp.</li>
+            <li>Menambahkan 1 baris baru (25 kolom) untuk <b id="confirm-vehicle-summary"></b> ke tab Spreadsheet tujuan.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="resolveDriveConfirm(false)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Batal</button>
+        <button type="button" onclick="resolveDriveConfirm(true)" class="px-5 py-2 rounded-xl bg-diagRed hover:bg-red-700 text-white text-xs font-bold">Konfirmasi &amp; Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. KONSTANTA & KODE APPS SCRIPT (Code.gs)
+    // =========================================================================
+    const LS_SETTINGS_KEY = 'tirecheck_ai_v2_settings';
+    const LS_HISTORY_KEY  = 'tirecheck_ai_v2_history';
+    const TIRE_KEYS = ['FL', 'FR', 'RL', 'RR'];
+    const TIRE_LABEL = {
+      FL: { full: 'DEPAN KIRI (FL)', short: 'Depan Kiri', code: 'FL' },
+      FR: { full: 'DEPAN KANAN (FR)', short: 'Depan Kanan', code: 'FR' },
+      RL: { full: 'BELAKANG KIRI (RL)', short: 'Belakang Kiri', code: 'RL' },
+      RR: { full: 'BELAKANG KANAN (RR)', short: 'Belakang Kanan', code: 'RR' }
+    };
+    const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    const DEFAULT_DRIVE_FOLDER_ID = '1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW';
+    const DEFAULT_SPREADSHEET_ID  = '11h2CrEDfjlYphAU4u0qLedQzXps13RUmQ254bfFq6-s';
+
+    const CODE_GS_TEMPLATE = `// Google Apps Script (Code.gs) — TireCheck AI (PDF A4 Vector HD + Log 25 Kolom)
+// Folder Google Drive tujuan: https://drive.google.com/drive/folders/1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW
+const DRIVE_FOLDER_ID = '1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW';
+const SPREADSHEET_ID  = '11h2CrEDfjlYphAU4u0qLedQzXps13RUmQ254bfFq6-s';
+const SHEET_NAME      = 'Log Inspeksi Ban';
+
+const SHEET_HEADERS = [
+  'Doc ID', 'Tanggal', 'Pelanggan', 'No WA', 'No Polisi', 'Kendaraan', 'Odometer',
+  'Pemeriksa/SA', 'Bengkel', 'Status Keseluruhan',
+  'FL mm', 'FL DOT', 'FL Status',
+  'FR mm', 'FR DOT', 'FR Status',
+  'RL mm', 'RL DOT', 'RL Status',
+  'RR mm', 'RR DOT', 'RR Status',
+  'Catatan Umum', 'File PDF', 'Link Drive'
+];
+
+function extractDriveId(raw, fallback) {
+  const s = String(raw || '').trim();
+  if (!s) return fallback || '';
+  const folderMatch = s.match(/\\/folders\\/([A-Za-z0-9_-]{10,120})/);
+  if (folderMatch) return folderMatch[1];
+  const idMatch = s.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
+  if (idMatch) return idMatch[1];
+  const stripped = s.split(/[?&#/]/)[0].trim();
+  if (/^[A-Za-z0-9_-]{10,120}$/.test(stripped)) return stripped;
+  return fallback || '';
+}
+
+function sanitizeFileName(raw) {
+  const base = String(raw || '').trim()
+    .replace(/[/\\\\:*?"<>|\\x00-\\x1F]+/g, '_')
+    .replace(/\\s+/g, '_')
+    .slice(0, 120);
+  if (!base) return 'TireCheck_' + new Date().getTime() + '.pdf';
+  return /\\.pdf$/i.test(base) ? base : (base + '.pdf');
+}
+
+function sanitizeCell(val) {
+  if (val === null || val === undefined || val === '') return '-';
+  const s = String(val).slice(0, 1000);
+  if (/^[=+@\\t\\r]/.test(s)) return "'" + s;
+  return s;
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  const folderId = extractDriveId(DRIVE_FOLDER_ID, '1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW');
+  return jsonOut({
+    status: 'ok',
+    app: 'TireCheck AI',
+    folderId: folderId,
+    folderUrl: 'https://drive.google.com/drive/folders/' + folderId,
+    message: 'Web App auto-simpan siap menerima laporan PDF.'
+  });
+}
+
+// Jalankan fungsi testSetup() sekali di editor Apps Script untuk otorisasi Drive & cek akses folder
+function testSetup() {
+  const folderId = extractDriveId(DRIVE_FOLDER_ID, '1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW');
+  const result = { folderId: folderId, folderOk: false, folderName: '', spreadsheetOk: false, spreadsheetName: '', warnings: [] };
+
+  try {
+    const folder = DriveApp.getFolderById(folderId);
+    result.folderOk = true;
+    result.folderName = folder.getName();
+    Logger.log('Folder Drive OK: ' + result.folderName + ' (' + folderId + ')');
+  } catch (driveErr) {
+    result.warnings.push('Drive Error: ' + String(driveErr));
+    Logger.log('Drive ERROR: ' + String(driveErr));
+  }
+
+  if (SPREADSHEET_ID) {
+    try {
+      const ss = SpreadsheetApp.openById(extractDriveId(SPREADSHEET_ID, ''));
+      result.spreadsheetOk = true;
+      result.spreadsheetName = ss.getName();
+      Logger.log('Spreadsheet OK: ' + result.spreadsheetName);
+    } catch (sheetErr) {
+      result.warnings.push('Spreadsheet Error (opsional): ' + String(sheetErr));
+      Logger.log('Spreadsheet WARNING (opsional): ' + String(sheetErr));
+    }
+  }
+
+  return result;
+}
+
+function doPost(e) {
+  let data;
+  try {
+    const raw = (e && e.postData && typeof e.postData.contents === 'string')
+      ? e.postData.contents
+      : '{}';
+    data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') {
+      return jsonOut({ status: 'error', message: 'Payload JSON tidak valid.' });
+    }
+  } catch (parseErr) {
+    return jsonOut({ status: 'error', message: 'Format JSON tidak valid: ' + String(parseErr) });
+  }
+
+  const targetFolderId = extractDriveId(DRIVE_FOLDER_ID, '1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW');
+  if (!targetFolderId) {
+    return jsonOut({ status: 'error', message: 'DRIVE_FOLDER_ID belum diisi di Code.gs.' });
+  }
+
+  try {
+    const fileName = sanitizeFileName(data.fileName);
+    const rawB64 = String(data.pdfBase64 || '');
+    const cleanB64 = rawB64
+      .replace(/^data:[^;]+;base64,/i, '')
+      .replace(/\\s+/g, '');
+
+    if (!cleanB64) {
+      return jsonOut({ status: 'error', message: 'Data PDF kosong.' });
+    }
+
+    const decoded = Utilities.base64Decode(cleanB64);
+    const blob = Utilities.newBlob(decoded, 'application/pdf', fileName);
+
+    const folder = DriveApp.getFolderById(targetFolderId);
+    const file = folder.createFile(blob);
+
+    let sharingWarning = '';
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (shareErr) {
+      sharingWarning = 'File tersimpan, tetapi izin berbagi publik dibatasi: ' + String(shareErr);
+    }
+
+    const fileId = file.getId();
+    const fileUrl = file.getUrl() || ('https://drive.google.com/file/d/' + fileId + '/view');
+    const downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+
+    let sheetWarning = '';
+    if (Array.isArray(data.logRow) && data.logRow.length > 0 && SPREADSHEET_ID) {
+      const lock = LockService.getScriptLock();
+      try {
+        lock.waitLock(15000);
+        const ss = SpreadsheetApp.openById(extractDriveId(SPREADSHEET_ID, ''));
+        let sheet = ss.getSheetByName(SHEET_NAME);
+        if (!sheet) {
+          sheet = ss.insertSheet(SHEET_NAME);
+        }
+        if (sheet.getLastRow() === 0) {
+          sheet.appendRow(SHEET_HEADERS);
+        }
+        const row = [];
+        for (let i = 0; i < 23; i++) {
+          row.push(sanitizeCell(data.logRow[i]));
+        }
+        row.push(fileName, fileUrl);
+        sheet.appendRow(row);
+      } catch (sheetErr) {
+        sheetWarning = 'PDF tersimpan di Drive, tetapi gagal mencatat ke Spreadsheet: ' + String(sheetErr);
+      } finally {
+        try { lock.releaseLock(); } catch (ignore) {}
+      }
+    }
+
+    return jsonOut({
+      status: 'success',
+      fileId: fileId,
+      fileName: fileName,
+      fileUrl: fileUrl,
+      downloadUrl: downloadUrl,
+      folderId: targetFolderId,
+      folderUrl: 'https://drive.google.com/drive/folders/' + targetFolderId,
+      sharingWarning: sharingWarning,
+      sheetWarning: sheetWarning
+    });
+  } catch (err) {
+    return jsonOut({ status: 'error', message: String(err) });
+  }
+}`;
+
+    // =========================================================================
+    // 2. STATE & PENGATURAN (AUTO-RESET BAN SETIAP LOAD)
+    // =========================================================================
+    const VALID_AI_MODELS = ['gemini-helium', 'gemini-2.5-flash'];
+    let settings = {
+      driveFolderId: DEFAULT_DRIVE_FOLDER_ID,
+      spreadsheetId: DEFAULT_SPREADSHEET_ID,
+      gasUrl: '',
+      aiModel: 'gemini-helium',
+      defaultBranch: ''
+    };
+    let workspaceInfo = null;
+    let driveConfirmResolver = null;
+    let autoSaveConfigured = false;
+    let workspaceConfigPromise = null;
+    let lastAutoSavedSignature = '';
+    let autoSaveInFlight = false;
+
+    function createEmptyTire() {
+      return {
+        treadPhoto: null, // high-res JPEG dataUrl (max 1400px, q 0.90)
+        dotPhoto: null,
+        treadMm: '',
+        dotCode: '',
+        note: '',
+        aiConfidence: null,
+        aiLoading: false,
+        aiError: null
+      };
+    }
+
+    function createInitialState() {
+      const today = getTodayISO();
+      return {
+        step: 1,
+        docId: generateDocId(today),
+        date: today,
+        timeStr: getNowTimeStr(),
+        customer: '',
+        phone: '',
+        nopol: '',
+        vehicle: '',
+        odometer: '',
+        inspector: '',
+        branch: settings.defaultBranch || '',
+        generalNotes: '',
+        driveUrl: '',
+        tires: {
+          FL: createEmptyTire(),
+          FR: createEmptyTire(),
+          RL: createEmptyTire(),
+          RR: createEmptyTire()
+        }
+      };
+    }
+
+    let state = createInitialState();
+
+    // Cache PDF A4 Vector HD
+    let pdfCache = {
+      blob: null,
+      fileName: '',
+      base64: '',
+      signature: ''
+    };
+
+    function invalidatePdfCache() {
+      pdfCache.blob = null;
+      pdfCache.fileName = '';
+      pdfCache.base64 = '';
+      pdfCache.signature = '';
+      lastAutoSavedSignature = '';
+      const sizeEl = document.getElementById('export-filesize');
+      if (sizeEl) sizeEl.textContent = 'Siap dibuat ulang';
+    }
+
+    // =========================================================================
+    // 3. HELPER UMUM, SANITASI PDF & NORMALISASI WA
+    // =========================================================================
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function generateDocId(isoDate) {
+      const ymd = (isoDate || getTodayISO()).replace(/-/g, '');
+      const rnd = String(Math.floor(1000 + Math.random() * 9000));
+      return `TC-${ymd}-${rnd}`;
+    }
+
+    function formatDateIndo(iso) {
+      if (!iso) return '-';
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      return `${p[2]}/${p[1]}/${p[0]}`;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 KB';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function getPdfFileName() {
+      const cleanNopol = (state.nopol || '').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'TANPANOPOL';
+      const ymd = (state.date || getTodayISO()).replace(/-/g, '');
+      return `TireCheck_${cleanNopol}_${ymd}.pdf`;
+    }
+
+    // Normalisasi karakter non-ASCII untuk font helvetica standar jsPDF
+    function safePdfText(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/[\u2014\u2013\u2212]/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u2265/g, '>=')
+        .replace(/\u2264/g, '<=')
+        .replace(/\u00B1/g, '+/-')
+        .replace(/\u2022/g, '-')
+        .replace(/[^\x20-\x7E\n]/g, '') // hapus emoji & karakter non-ASCII
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+    }
+
+    function escHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Normalisasi Nomor HP Indonesia untuk WhatsApp
+    function normalizeWaPhone(raw) {
+      if (!raw) return { digits: '', display: '' };
+      let d = String(raw).replace(/[^\d]/g, '');
+      if (d.startsWith('0')) d = '62' + d.slice(1);
+      else if (d.startsWith('8')) d = '62' + d;
+      if (!d) return { digits: '', display: '' };
+
+      let display = '+' + d;
+      if (d.startsWith('62') && d.length >= 10) {
+        const rest = d.slice(2);
+        display = `+62 ${rest.slice(0, 3)}-${rest.slice(3, 7)}${rest.length > 7 ? '-' + rest.slice(7) : ''}`;
+      }
+      return { digits: d, display };
+    }
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-safe text-white',
+        error: 'bg-diagRed text-white',
+        warning: 'bg-warn text-white',
+        info: 'bg-navy text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold pointer-events-auto transition-opacity duration-300`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 4. PARSER DOT (WWYY) & PENILAIAN STATUS BAN
+    // =========================================================================
+    function parseDotWWYY(raw) {
+      if (!raw || !String(raw).trim()) {
+        return { valid: false, empty: true, code: '', warning: '' };
+      }
+      const currentYear = 2026;
+      const ocrMap = { O: '0', Q: '0', I: '1', L: '1', S: '5', B: '8', Z: '2' };
+      const cleaned = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const normalized = cleaned.split('').map(c => ocrMap[c] ?? c).join('');
+
+      if (/^\d{3}$/.test(normalized)) {
+        return { valid: false, empty: false, code: normalized, warning: 'Kode 3 digit lama (sebelum thn 2000). Mohon verifikasi manual.' };
+      }
+      if (!/^\d{4}/.test(normalized) && normalized.length !== 4) {
+        // Coba cari kandidat 4 karakter terakhir
+        const tail = normalized.slice(-4);
+        if (/^\d{4}$/.test(tail)) {
+          return evaluate4DigitDot(tail, currentYear);
+        }
+        return { valid: false, empty: false, code: normalized, warning: 'Kode DOT harus 4 digit WWYY (contoh: 4224).' };
+      }
+      return evaluate4DigitDot(normalized.slice(0, 4), currentYear);
+    }
+
+    function evaluate4DigitDot(code, currentYear) {
+      const ww = parseInt(code.slice(0, 2), 10);
+      const yy = parseInt(code.slice(2, 4), 10);
+      const year = yy >= 95 ? 1900 + yy : 2000 + yy;
+      if (ww < 1 || ww > 52) {
+        return { valid: false, empty: false, code, warning: `Minggu produksi (${code.slice(0, 2)}) harus 01-52.` };
+      }
+      if (year < 1995 || year > currentYear) {
+        return { valid: false, empty: false, code, warning: `Tahun produksi (${year}) di luar rentang 1995-${currentYear}.` };
+      }
+
+      // Referensi tanggal inspeksi
+      const refDate = state.date ? new Date(state.date + 'T12:00:00') : new Date();
+      const prodDate = new Date(year, 0, 1 + (ww - 1) * 7);
+      const monthIdx = Math.min(11, Math.max(0, prodDate.getMonth()));
+      const diffMonths = Math.max(0, (refDate.getFullYear() - year) * 12 + (refDate.getMonth() - monthIdx));
+      const ageYearsFloat = diffMonths / 12;
+      const ageY = Math.floor(diffMonths / 12);
+      const ageM = diffMonths % 12;
+
+      return {
+        valid: true,
+        empty: false,
+        code,
+        week: String(ww).padStart(2, '0'),
+        monthName: MONTHS_ID[monthIdx],
+        year,
+        ageYearsFloat,
+        ageY,
+        ageM,
+        prodLabel: `${MONTHS_ID[monthIdx]} ${year}`,
+        ageLabel: `${ageY} thn ${ageM} bln`,
+        ageShort: `${ageYearsFloat.toFixed(1)} thn`
+      };
+    }
+
+    const STATUS = {
+      AMAN: { key: 'AMAN', label: 'AMAN', rgb: [5, 150, 105], bgRgb: [209, 250, 229], hex: '#059669', bgHex: '#d1fae5', tw: 'bg-emerald-100 text-emerald-800 border-emerald-300', twSolid: 'bg-safe text-white' },
+      WASPADA: { key: 'WASPADA', label: 'WASPADA', rgb: [217, 119, 6], bgRgb: [254, 243, 199], hex: '#d97706', bgHex: '#fef3c7', tw: 'bg-amber-100 text-amber-800 border-amber-300', twSolid: 'bg-warn text-white' },
+      WAJIB: { key: 'WAJIB', label: 'WAJIB GANTI', rgb: [220, 38, 38], bgRgb: [254, 226, 226], hex: '#dc2626', bgHex: '#fee2e2', tw: 'bg-red-100 text-red-800 border-red-300', twSolid: 'bg-diagRed text-white' },
+      NONE: { key: 'NONE', label: 'BELUM DIUKUR', rgb: [100, 116, 139], bgRgb: [241, 245, 249], hex: '#64748b', bgHex: '#f1f5f9', tw: 'bg-slate-100 text-slate-600 border-slate-300', twSolid: 'bg-slate-500 text-white' }
+    };
+
+    function getTreadStatus(mm) {
+      if (mm === null || isNaN(mm)) return STATUS.NONE;
+      if (mm < 1.6) return STATUS.WAJIB;
+      if (mm < 3.0) return STATUS.WASPADA;
+      return STATUS.AMAN;
+    }
+
+    function getAgeStatus(dot) {
+      if (!dot || !dot.valid) return STATUS.NONE;
+      if (dot.ageYearsFloat >= 5.0) return STATUS.WAJIB;
+      if (dot.ageYearsFloat >= 3.0) return STATUS.WASPADA;
+      return STATUS.AMAN;
+    }
+
+    function evaluateTire(tire) {
+      const hasMm = tire.treadMm !== '' && tire.treadMm !== null && !isNaN(parseFloat(tire.treadMm));
+      const mm = hasMm ? Math.min(10, Math.max(0, parseFloat(tire.treadMm))) : null;
+      const dot = parseDotWWYY(tire.dotCode);
+      const treadSt = getTreadStatus(mm);
+      const ageSt = getAgeStatus(dot);
+      const rank = { NONE: 0, AMAN: 1, WASPADA: 2, WAJIB: 3 };
+      const finalSt = rank[treadSt.key] >= rank[ageSt.key] ? treadSt : ageSt;
+      return { mm, dot, treadSt, ageSt, finalSt };
+    }
+
+    function evaluateAll() {
+      const rank = { NONE: 0, AMAN: 1, WASPADA: 2, WAJIB: 3 };
+      const map = {};
+      let overall = STATUS.NONE;
+      for (const k of TIRE_KEYS) {
+        map[k] = evaluateTire(state.tires[k]);
+        if (rank[map[k].finalSt.key] > rank[overall.key]) {
+          overall = map[k].finalSt;
+        }
+      }
+      return { overall, map };
+    }
+
+    function getRecommendations(evAll) {
+      const list = [];
+      const wajib = TIRE_KEYS.filter(k => evAll.map[k].finalSt.key === 'WAJIB');
+      const waspada = TIRE_KEYS.filter(k => evAll.map[k].finalSt.key === 'WASPADA');
+      if (wajib.length > 0) {
+        list.push(`PRIORITAS UTAMA: Segera lakukan penggantian ban posisi ${wajib.join(', ')} karena sudah mencapai batas wajib ganti (alur < 1.6 mm atau usia >= 5.0 tahun).`);
+      }
+      if (waspada.length > 0) {
+        list.push(`Rencanakan penggantian/pemantauan ban posisi ${waspada.join(', ')} dalam waktu dekat (alur 1.6-2.9 mm atau usia 3.0-4.9 tahun).`);
+      }
+      if (list.length === 0) {
+        if (evAll.overall.key === 'AMAN') {
+          list.push('Keempat ban dalam kondisi AMAN. Pertahankan tekanan angin standar dan lakukan rotasi ban setiap 10.000 km.');
+        } else {
+          list.push('Lengkapi pengukuran ketebalan alur (mm) dan kode DOT pada keempat ban untuk rekomendasi akurat.');
+        }
+      } else {
+        list.push('Disarankan sekalian lakukan spooring & balancing setelah penggantian ban untuk mencegah keausan tidak merata.');
+      }
+      return list;
+    }
+
+    // =========================================================================
+    // 5. KOMPRESI GAMBAR RESOLUSI TINGGI (MAX 1400px, JPEG 0.90)
+    // =========================================================================
+    function prepareImageFile(file, maxSide = 1400, quality = 0.90) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak valid.'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (Math.max(w, h) > maxSide) {
+              if (w >= h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Helper kompresi ulang ringan khusus embed PDF (menjaga DPI tinggi namun ukuran file jauh lebih ringan)
+    function recompressForPdf(dataUrl, maxSide = 900, quality = 0.78) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof dataUrl !== 'string') {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (Math.max(w, h) > maxSide) {
+            if (w >= h) {
+              h = Math.round((h * maxSide) / w);
+              w = maxSide;
+            } else {
+              w = Math.round((w * maxSide) / h);
+              h = maxSide;
+            }
+          }
+          try {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // Helper contain-fit gambar ke dalam kotak PDF tanpa memotong angka DOT
+    function getContainRect(dataUrl, boxX, boxY, boxW, boxH) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.width / (img.height || 1);
+          const boxRatio = boxW / boxH;
+          let drawW = boxW, drawH = boxH;
+          if (ratio > boxRatio) {
+            drawW = boxW;
+            drawH = boxW / ratio;
+          } else {
+            drawH = boxH;
+            drawW = boxH * ratio;
+          }
+          const x = boxX + (boxW - drawW) / 2;
+          const y = boxY + (boxH - drawH) / 2;
+          resolve({ x, y, w: drawW, h: drawH });
+        };
+        img.onerror = () => resolve({ x: boxX, y: boxY, w: boxW, h: boxH });
+        img.src = dataUrl;
+      });
+    }
+
+    // =========================================================================
+    // 6. AI VISION (SERVER-SIDE /api/analyze-tire)
+    // =========================================================================
+    async function analyzeTireAI(k) {
+      const tire = state.tires[k];
+      if (!tire.treadPhoto && !tire.dotPhoto) {
+        showToast(`Upload minimal 1 foto (Alur atau DOT) untuk ban ${k}.`, 'warning');
+        return;
+      }
+
+      tire.aiLoading = true;
+      tire.aiError = null;
+      renderTireCard(k);
+
+      try {
+        const res = await fetch('/api/analyze-tire', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            position: k,
+            model: VALID_AI_MODELS.includes(settings.aiModel) ? settings.aiModel : 'gemini-helium',
+            treadPhoto: tire.treadPhoto || null,
+            dotPhoto: tire.dotPhoto || null
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json.status === 'error') {
+          throw new Error(json.message || `HTTP ${res.status}`);
+        }
+        const parsed = json.result || {};
+
+        if (parsed.treadDepthMm !== null && parsed.treadDepthMm !== undefined && !isNaN(Number(parsed.treadDepthMm))) {
+          tire.treadMm = Number(parsed.treadDepthMm).toFixed(1);
+        }
+        if (parsed.dotCode) {
+          const chk = parseDotWWYY(parsed.dotCode);
+          tire.dotCode = chk.valid ? chk.code : String(parsed.dotCode).replace(/[^0-9A-Za-z]/g, '').slice(0, 4);
+        }
+        if (parsed.conditionNote) tire.note = String(parsed.conditionNote);
+        tire.aiConfidence = parsed.confidence || 'Sedang';
+        tire.aiLoading = false;
+        invalidatePdfCache();
+        refreshAll();
+        showToast(`Analisa AI ban ${k} selesai (${tire.aiConfidence}).`, 'success');
+      } catch (err) {
+        tire.aiLoading = false;
+        tire.aiError = err.message || 'Gagal menghubungi AI Vision.';
+        renderTireCard(k);
+        showToast(`Gagal analisa AI ban ${k}: ${tire.aiError}`, 'error');
+      }
+    }
+
+    async function analyzeAllTires() {
+      const targets = TIRE_KEYS.filter(k => state.tires[k].treadPhoto || state.tires[k].dotPhoto);
+      if (targets.length === 0) {
+        showToast('Belum ada foto ban yang diunggah.', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-analyze-all');
+      btn.disabled = true;
+      for (const k of targets) {
+        await analyzeTireAI(k);
+      }
+      btn.disabled = false;
+    }
+
+    // =========================================================================
+    // 7. GENERATOR GAMBAR SAMPEL TAJAM PROSEDURAL (HTML5 CANVAS)
+    // =========================================================================
+    function generateSampleTreadImg(posCode, mmValue, statusHex) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 480;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 640, 480);
+
+      // Pola alur ban
+      for (let x = 90; x <= 550; x += 92) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x, 0, 32, 480);
+        ctx.fillStyle = '#334155';
+        for (let y = 10; y < 480; y += 54) {
+          ctx.fillRect(x + 36, y, 52, 34);
+        }
+      }
+      // Badge atas
+      ctx.fillStyle = 'rgba(15,23,42,0.88)';
+      ctx.fillRect(16, 16, 260, 56);
+      ctx.fillStyle = statusHex;
+      ctx.fillRect(16, 16, 8, 56);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(`ALUR ${posCode}: ${mmValue} mm`, 36, 53);
+
+      // Garis indikator TWI
+      ctx.strokeStyle = statusHex;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.moveTo(40, 360); ctx.lineTo(600, 360); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('Indikator Depth Gauge (Sampel)', 170, 420);
+      return c.toDataURL('image/jpeg', 0.90);
+    }
+
+    function generateSampleDotImg(posCode, dotCode) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 480;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 640, 480);
+
+      // Tekstur sidewall melengkung
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 24;
+      ctx.beginPath(); ctx.arc(320, 620, 480, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+
+      // Stamp DOT kotak oval
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(120, 175, 400, 130, 65);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 64px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`DOT ${dotCode}`, 320, 260);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`SAMPEL SIDEWALL - POSISI ${posCode}`, 130, 120);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Format 4 digit WWYY (Minggu & Tahun Produksi)', 115, 360);
+      return c.toDataURL('image/jpeg', 0.90);
+    }
+
+    function fillSampleData() {
+      const today = getTodayISO();
+      state.date = today;
+      state.timeStr = getNowTimeStr();
+      state.docId = generateDocId(today);
+      state.customer = 'Budi Santoso';
+      state.phone = '081234567890';
+      state.nopol = 'B 1482 KPR';
+      state.vehicle = 'Toyota Kijang Innova Zenix Hybrid 2024';
+      state.odometer = '28500';
+      state.inspector = 'Rizky Pratama (SA)';
+      state.branch = settings.defaultBranch || 'TireCheck Auto Service — Jakarta';
+      state.generalNotes = 'Pengecekan rutin 4 ban sebelum perjalanan luar kota. Ban depan kanan disarankan segera dipantau dan ban belakang kanan masih sangat aman.';
+      state.driveUrl = '';
+
+      const sampleSpecs = {
+        FL: { mm: '5.6', dot: '4224', hex: '#059669', note: 'Alur masih tebal dan rata, dinding ban mulus tanpa retak.' },
+        FR: { mm: '2.4', dot: '1422', hex: '#d97706', note: 'Keausan mendekati batas waspada, usia ban mulai tua. Rencanakan penggantian.' },
+        RL: { mm: '5.1', dot: '4224', hex: '#059669', note: 'Kondisi alur dan karet dinding ban sangat baik.' },
+        RR: { mm: '1.3', dot: '0820', hex: '#dc2626', note: 'Alur tipis di bawah TWI 1.6 mm dan usia >= 5 thn. Wajib segera ganti.' }
+      };
+
+      TIRE_KEYS.forEach(k => {
+        const s = sampleSpecs[k];
+        state.tires[k] = {
+          treadPhoto: generateSampleTreadImg(k, s.mm, s.hex),
+          dotPhoto: generateSampleDotImg(k, s.dot),
+          treadMm: s.mm,
+          dotCode: s.dot,
+          note: s.note,
+          aiConfidence: 'Tinggi',
+          aiLoading: false,
+          aiError: null
+        };
+      });
+
+      invalidatePdfCache();
+      syncStep1Inputs();
+      refreshAll();
+      showToast('Data contoh + 4 pasang foto sampel berhasil dimuat!', 'success');
+    }
+
+    // =========================================================================
+    // 8. NATIVE VECTOR jsPDF ENGINE (A4 210 x 297 mm, 2 HALAMAN RAPI)
+    // =========================================================================
+    async function buildVectorPdf() {
+      const evAll = evaluateAll();
+      const sig = JSON.stringify({
+        docId: state.docId, date: state.date, customer: state.customer, phone: state.phone,
+        nopol: state.nopol, vehicle: state.vehicle, odometer: state.odometer,
+        inspector: state.inspector, branch: state.branch, generalNotes: state.generalNotes,
+        tires: state.tires
+      });
+      if (pdfCache.blob && pdfCache.signature === sig) {
+        return pdfCache;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true
+      });
+
+      const PW = 210, PH = 297;
+      const ML = 12, MR = 12;
+      const CW = PW - ML - MR; // 186mm
+
+      const drawFooter = (pageNum, totalPages, labelLeft) => {
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(ML, 286, PW - MR, 286);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(safePdfText(`${labelLeft} | Halaman ${pageNum} dari ${totalPages}`), ML, 291);
+        doc.text(safePdfText(`${state.nopol || '-'} | ${formatDateIndo(state.date)} ${state.timeStr || ''}`), PW - MR, 291, { align: 'right' });
+      };
+
+      // ======================== HALAMAN 1/2 ========================
+      let y = 10;
+
+      // Header Diagnostik Navy + Merah
+      doc.setFillColor(15, 23, 42);
+      doc.roundedRect(ML, y, CW, 24, 2.5, 2.5, 'F');
+      doc.setFillColor(220, 38, 38);
+      doc.rect(ML, y + 21.5, CW, 2.5, 'F');
+
+      // Kiri: Judul & Bengkel
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text('FORM DIAGNOSTIC - PEMERIKSAAN 4 BAN', ML + 5, y + 9.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text(safePdfText(state.branch || 'TireCheck AI - Layanan Diagnostik Ban Standar A4'), ML + 5, y + 15.5);
+
+      // Kanan: Doc ID, Tanggal & Badge Status Keseluruhan
+      const rightX = PW - MR - 5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text(safePdfText(state.docId), rightX, y + 7, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text(safePdfText(`${formatDateIndo(state.date)} ${state.timeStr || ''}`), rightX, y + 11.2, { align: 'right' });
+
+      const ov = evAll.overall;
+      doc.setFillColor(ov.rgb[0], ov.rgb[1], ov.rgb[2]);
+      doc.roundedRect(rightX - 34, y + 13.2, 34, 6, 1.5, 1.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(255, 255, 255);
+      doc.text(safePdfText(ov.label), rightX - 17, y + 16.3, { align: 'center', baseline: 'middle' });
+
+      y += 28;
+
+      // Grid 2 Kolom Identitas Pelanggan & Kendaraan (Tinggi Dinamis)
+      const colW = CW / 2;
+      const drawKvRow = (x, rowY, w, label, val) => {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.2);
+        doc.setTextColor(100, 116, 139);
+        doc.text(safePdfText(label), x + 3, rowY + 4);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        const lines = doc.splitTextToSize(safePdfText(val || '-'), w - 34);
+        doc.text(lines, x + 32, rowY + 4);
+        return Math.max(7.2, lines.length * 4 + 3.2);
+      };
+
+      const idRows = [
+        ['Nama Pelanggan', state.customer || '-', 'No. Polisi', (state.nopol || '-').toUpperCase()],
+        ['No. WhatsApp', normalizeWaPhone(state.phone).display || '-', 'Merk/Model/Thn', state.vehicle || '-'],
+        ['Odometer', state.odometer ? `${Number(state.odometer).toLocaleString('id-ID')} KM` : '-', 'Pemeriksa / SA', state.inspector || '-'],
+        ['Bengkel/Cabang', state.branch || '-', 'Tanggal', `${formatDateIndo(state.date)} ${state.timeStr || ''}`]
+      ];
+
+      let idStartY = y;
+      let idHeights = [];
+      for (const r of idRows) {
+        doc.setFontSize(8.5);
+        const l1 = doc.splitTextToSize(safePdfText(r[1]), colW - 34);
+        const l2 = doc.splitTextToSize(safePdfText(r[3]), colW - 34);
+        idHeights.push(Math.max(7.2, Math.max(l1.length, l2.length) * 4 + 3.2));
+      }
+      const notesLines = doc.splitTextToSize(safePdfText(state.generalNotes || '-'), CW - 36);
+      const notesH = Math.max(8, notesLines.length * 4 + 3.5);
+      const totalIdH = idHeights.reduce((a, b) => a + b, 0) + notesH;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(ML, idStartY, CW, totalIdH, 2, 2, 'FD');
+
+      let cy = idStartY;
+      idRows.forEach((r, idx) => {
+        const rh = idHeights[idx];
+        drawKvRow(ML, cy, colW, r[0], r[1]);
+        drawKvRow(ML + colW, cy, colW, r[2], r[3]);
+        doc.setDrawColor(226, 232, 240);
+        doc.line(ML, cy + rh, ML + CW, cy + rh);
+        doc.line(ML + colW, cy, ML + colW, cy + rh);
+        cy += rh;
+      });
+      // Catatan Umum baris penuh
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Catatan Umum', ML + 3, cy + 4.3);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(15, 23, 42);
+      doc.text(notesLines, ML + 32, cy + 4.3);
+
+      y = idStartY + totalIdH + 4.5;
+
+      // Blok Visual 2 Kolom Sejajar (Diagram Mobil Kiri + Grafik Batang Kanan)
+      const visH = 66;
+      const visW = (CW - 5) / 2; // 90.5mm
+
+      // --- KIRI: Diagram Mobil Tampak Atas (Native Vector) ---
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(ML, y, visW, visH, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text('DIAGRAM POSISI 4 BAN', ML + visW / 2, y + 5.5, { align: 'center' });
+
+      const carCX = ML + visW / 2;
+      const carCY = y + 36;
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('DEPAN', carCX, y + 10.2, { align: 'center' });
+
+      // Body mobil
+      doc.setFillColor(241, 245, 249);
+      doc.setDrawColor(100, 116, 139);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(carCX - 11.5, carCY - 22.5, 23, 45, 5.5, 5.5, 'FD');
+      // Kaca depan & belakang
+      doc.setFillColor(30, 41, 59);
+      doc.roundedRect(carCX - 8.5, carCY - 12, 17, 7, 1.5, 1.5, 'F');
+      doc.roundedRect(carCX - 8, carCY + 9, 16, 5.5, 1.2, 1.2, 'F');
+      // Atap
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(carCX - 7.5, carCY - 4, 15, 11.5, 2, 2, 'FD');
+
+      const drawTireNode = (k, tx, ty, lx, align) => {
+        const info = evAll.map[k];
+        const col = info.finalSt.rgb;
+        doc.setFillColor(col[0], col[1], col[2]);
+        doc.setDrawColor(15, 23, 42);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(tx, ty, 5.2, 10.8, 1.2, 1.2, 'FD');
+
+        doc.setFillColor(info.finalSt.bgRgb[0], info.finalSt.bgRgb[1], info.finalSt.bgRgb[2]);
+        doc.setDrawColor(col[0], col[1], col[2]);
+        doc.setLineWidth(0.3);
+        const boxX = align === 'right' ? lx - 22 : lx;
+        doc.roundedRect(boxX, ty - 0.5, 22, 11.8, 1.2, 1.2, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(15, 23, 42);
+        doc.text(k, boxX + 11, ty + 3, { align: 'center' });
+        doc.setTextColor(col[0], col[1], col[2]);
+        doc.text(info.mm !== null ? `${info.mm.toFixed(1)} mm` : '-', boxX + 11, ty + 6.7, { align: 'center' });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.8);
+        doc.setTextColor(51, 65, 85);
+        doc.text(info.dot.valid ? info.dot.ageShort : 'DOT -', boxX + 11, ty + 9.8, { align: 'center' });
+      };
+
+      drawTireNode('FL', carCX - 17.5, carCY - 19, carCX - 19.5, 'right');
+      drawTireNode('FR', carCX + 12.3, carCY - 19, carCX + 19.5, 'left');
+      drawTireNode('RL', carCX - 17.5, carCY + 9, carCX - 19.5, 'right');
+      drawTireNode('RR', carCX + 12.3, carCY + 9, carCX + 19.5, 'left');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('BELAKANG', carCX, y + 63, { align: 'center' });
+
+      // --- KANAN: Grafik Batang Ketebalan Alur Ban (mm) ---
+      const gx = ML + visW + 5;
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(gx, y, visW, visH, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text('GRAFIK KETEBALAN ALUR BAN (mm)', gx + visW / 2, y + 5.5, { align: 'center' });
+
+      const cX0 = gx + 12;
+      const cX1 = gx + visW - 5;
+      const cW = cX1 - cX0;
+      const cTop = y + 14;
+      const cBot = y + 56;
+      const cH = cBot - cTop;
+      const yVal = (v) => cBot - (Math.min(10, Math.max(0, v)) / 10) * cH;
+
+      // Grid horizontal 0-10
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.2);
+      doc.setTextColor(100, 116, 139);
+      [0, 2, 4, 6, 8, 10].forEach(v => {
+        const ly = yVal(v);
+        doc.line(cX0, ly, cX1, ly);
+        doc.text(String(v), cX0 - 2, ly + 1, { align: 'right' });
+      });
+
+      // Batang FL FR RL RR
+      const slotW = cW / 4;
+      const barW = 10.5;
+      TIRE_KEYS.forEach((k, idx) => {
+        const info = evAll.map[k];
+        const bx = cX0 + idx * slotW + (slotW - barW) / 2;
+        if (info.mm !== null) {
+          const bh = Math.max(0.8, (info.mm / 10) * cH);
+          const by = cBot - bh;
+          doc.setFillColor(info.treadSt.rgb[0], info.treadSt.rgb[1], info.treadSt.rgb[2]);
+          doc.roundedRect(bx, by, barW, bh, 0.8, 0.8, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.8);
+          doc.setTextColor(info.treadSt.rgb[0], info.treadSt.rgb[1], info.treadSt.rgb[2]);
+          doc.text(`${info.mm.toFixed(1)}`, bx + barW / 2, Math.max(cTop - 1.5, by - 1.5), { align: 'center' });
+        } else {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.5);
+          doc.setTextColor(148, 163, 184);
+          doc.text('-', bx + barW / 2, cBot - 2, { align: 'center' });
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.2);
+        doc.setTextColor(15, 23, 42);
+        doc.text(k, bx + barW / 2, cBot + 4.5, { align: 'center' });
+      });
+
+      // Garis referensi 3.0 mm (hijau) & 1.6 mm (merah)
+      doc.setLineDashPattern([1.5, 1], 0);
+      const y30 = yVal(3.0);
+      doc.setDrawColor(5, 150, 105);
+      doc.setLineWidth(0.45);
+      doc.line(cX0, y30, cX1, y30);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(5.5);
+      doc.setTextColor(5, 150, 105);
+      doc.text('3.0 mm Aman', cX1 - 0.5, y30 - 1, { align: 'right' });
+
+      const y16 = yVal(1.6);
+      doc.setDrawColor(220, 38, 38);
+      doc.setLineWidth(0.45);
+      doc.line(cX0, y16, cX1, y16);
+      doc.setTextColor(220, 38, 38);
+      doc.text('1.6 mm Wajib Ganti', cX1 - 0.5, y16 + 2.8, { align: 'right' });
+      doc.setLineDashPattern([], 0);
+
+      y += visH + 5;
+
+      // Tabel Ringkasan Hasil Inspeksi 4 Ban (Kolom Terpisah)
+      const tCols = [
+        { label: 'Posisi', w: 30, align: 'left' },
+        { label: 'Alur (mm)', w: 18, align: 'center' },
+        { label: 'Status Alur', w: 26, align: 'center' },
+        { label: 'Kode DOT', w: 21, align: 'center' },
+        { label: 'Produksi & Usia', w: 36, align: 'center' },
+        { label: 'Status Usia', w: 26, align: 'center' },
+        { label: 'Status Akhir', w: 29, align: 'center' }
+      ];
+
+      // Header tabel
+      doc.setFillColor(15, 23, 42);
+      doc.roundedRect(ML, y, CW, 7.5, 1.5, 1.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.1);
+      doc.setTextColor(255, 255, 255);
+      let tx = ML;
+      tCols.forEach(col => {
+        if (col.align === 'left') doc.text(col.label, tx + 2.5, y + 4.9);
+        else doc.text(col.label, tx + col.w / 2, y + 4.9, { align: 'center' });
+        tx += col.w;
+      });
+      y += 7.5;
+
+      const drawBadgeCell = (bx, by, bw, st) => {
+        const pw = Math.min(bw - 3, 24);
+        const ph = 5.2;
+        const px = bx + (bw - pw) / 2;
+        const py = by + 1.8;
+        doc.setFillColor(st.bgRgb[0], st.bgRgb[1], st.bgRgb[2]);
+        doc.setDrawColor(st.rgb[0], st.rgb[1], st.rgb[2]);
+        doc.setLineWidth(0.25);
+        doc.roundedRect(px, py, pw, ph, 1.2, 1.2, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(5.9);
+        doc.setTextColor(st.rgb[0], st.rgb[1], st.rgb[2]);
+        doc.text(safePdfText(st.label), px + pw / 2, py + ph / 2 + 0.1, { align: 'center', baseline: 'middle' });
+      };
+
+      TIRE_KEYS.forEach((k, idx) => {
+        const info = evAll.map[k];
+        const rh = 8.8;
+        doc.setFillColor(idx % 2 === 1 ? 248 : 255, idx % 2 === 1 ? 250 : 255, idx % 2 === 1 ? 252 : 255);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.25);
+        doc.rect(ML, y, CW, rh, 'FD');
+
+        let cx = ML;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.4);
+        doc.setTextColor(15, 23, 42);
+        doc.text(safePdfText(`${TIRE_LABEL[k].short} (${k})`), cx + 2.5, y + 5.5);
+        cx += tCols[0].w;
+
+        doc.setTextColor(info.treadSt.rgb[0], info.treadSt.rgb[1], info.treadSt.rgb[2]);
+        doc.text(info.mm !== null ? `${info.mm.toFixed(1)} mm` : '-', cx + tCols[1].w / 2, y + 5.5, { align: 'center' });
+        cx += tCols[1].w;
+
+        drawBadgeCell(cx, y, tCols[2].w, info.treadSt);
+        cx += tCols[2].w;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.4);
+        doc.setTextColor(15, 23, 42);
+        doc.text(safePdfText(info.dot.valid ? info.dot.code : (state.tires[k].dotCode || '-')), cx + tCols[3].w / 2, y + 5.5, { align: 'center' });
+        cx += tCols[3].w;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.9);
+        doc.setTextColor(51, 65, 85);
+        doc.text(safePdfText(info.dot.valid ? `${info.dot.prodLabel} (${info.dot.ageLabel})` : '-'), cx + tCols[4].w / 2, y + 5.5, { align: 'center' });
+        cx += tCols[4].w;
+
+        drawBadgeCell(cx, y, tCols[5].w, info.ageSt);
+        cx += tCols[5].w;
+
+        drawBadgeCell(cx, y, tCols[6].w, info.finalSt);
+        y += rh;
+      });
+
+      // Keterangan ambang batas
+      y += 2.5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Ambang Batas Alur Ban: < 1.6 mm Wajib Ganti  |  1.6-2.9 mm Waspada  |  >= 3.0 mm Aman', ML, y + 3);
+      doc.text('Ambang Batas Usia DOT: >= 5.0 thn Wajib Ganti  |  3.0-4.9 thn Waspada  |  < 3.0 thn Aman', PW - MR, y + 3, { align: 'right' });
+      y += 7;
+
+      // Kotak Rekomendasi & Tindakan Servis (Tinggi Dinamis)
+      const recs = getRecommendations(evAll);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      let recLinesAll = [];
+      recs.forEach(r => {
+        const ls = doc.splitTextToSize(safePdfText(`- ${r}`), CW - 8);
+        recLinesAll.push(...ls);
+      });
+      const recBoxH = Math.max(16, 10 + recLinesAll.length * 4.2);
+
+      // Anti-potong halaman
+      if (y + recBoxH + 34 > 278) {
+        drawFooter(1, 2, 'TireCheck AI - Laporan Diagnostik Standar A4 (210 x 297 mm)');
+        doc.addPage();
+        y = 14;
+      }
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(ML, y, CW, recBoxH, 2, 2, 'FD');
+      doc.setFillColor(15, 23, 42);
+      doc.rect(ML, y, 2, recBoxH, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(15, 23, 42);
+      doc.text('REKOMENDASI & TINDAKAN SERVIS', ML + 5, y + 5.8);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.8);
+      doc.setTextColor(51, 65, 85);
+      doc.text(recLinesAll, ML + 5, y + 10.6);
+      y += recBoxH + 10;
+
+      // Blok Tanda Tangan
+      const sigY = Math.min(248, Math.max(y, 228));
+      const sigColW = 68;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Pemeriksa / Service Advisor', ML + sigColW / 2, sigY, { align: 'center' });
+      doc.text('Pelanggan / Pemilik Kendaraan', PW - MR - sigColW / 2, sigY, { align: 'center' });
+
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineWidth(0.35);
+      doc.line(ML + 4, sigY + 19, ML + sigColW - 4, sigY + 19);
+      doc.line(PW - MR - sigColW + 4, sigY + 19, PW - MR - 4, sigY + 19);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(safePdfText(state.inspector || '( .............................. )'), ML + sigColW / 2, sigY + 23.5, { align: 'center' });
+      doc.text(safePdfText(state.customer || '( .............................. )'), PW - MR - sigColW / 2, sigY + 23.5, { align: 'center' });
+
+      // Disclaimer
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(6.6);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Disclaimer: Estimasi berbasis AI Vision adalah skrining visual awal. Pastikan hasil dikonfirmasi menggunakan tire depth gauge terkalibrasi.', PW / 2, 278, { align: 'center' });
+
+      drawFooter(1, 2, 'TireCheck AI - Laporan Diagnostik Standar A4 (210 x 297 mm)');
+
+      // ======================== HALAMAN 2/2: LAMPIRAN BUKTI FOTO ========================
+      doc.addPage();
+      let y2 = 10;
+
+      // Header Ringkas
+      doc.setFillColor(15, 23, 42);
+      doc.roundedRect(ML, y2, CW, 17, 2, 2, 'F');
+      doc.setFillColor(220, 38, 38);
+      doc.rect(ML, y2 + 15, CW, 2, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(255, 255, 255);
+      doc.text('LAMPIRAN BUKTI FOTO & DETAIL PER BAN', ML + 5, y2 + 7.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.6);
+      doc.setTextColor(203, 213, 225);
+      doc.text(safePdfText(`${(state.nopol || '-').toUpperCase()} | ${state.customer || '-'} | ${formatDateIndo(state.date)}`), ML + 5, y2 + 12.2);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(255, 255, 255);
+      doc.text(safePdfText(state.docId), PW - MR - 5, y2 + 9.5, { align: 'right' });
+
+      y2 += 22;
+
+      // Grid 2x2 simetris
+      const cardGap = 6;
+      const cardW = (CW - cardGap) / 2; // 90mm
+      const cardH = 116;
+
+      for (let i = 0; i < TIRE_KEYS.length; i++) {
+        const k = TIRE_KEYS[i];
+        const tire = state.tires[k];
+        const info = evAll.map[k];
+        const colIdx = i % 2;
+        const rowIdx = Math.floor(i / 2);
+        const cx = ML + colIdx * (cardW + cardGap);
+        const cy = y2 + rowIdx * (cardH + cardGap);
+
+        // Card container
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(cx, cy, cardW, cardH, 2.2, 2.2, 'FD');
+
+        // 1) Baris Judul Posisi
+        doc.setFillColor(15, 23, 42);
+        doc.roundedRect(cx, cy, cardW, 8.5, 2, 2, 'F');
+        doc.rect(cx, cy + 5, cardW, 3.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text(TIRE_LABEL[k].full, cx + 3.5, cy + 5.8);
+
+        // 2) Label Status TEGAS tepat DI ATAS bukti foto + strip ringkasan
+        const st = info.finalSt;
+        doc.setFillColor(st.bgRgb[0], st.bgRgb[1], st.bgRgb[2]);
+        doc.setDrawColor(st.rgb[0], st.rgb[1], st.rgb[2]);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(cx + 3, cy + 11, cardW - 6, 7.5, 1.4, 1.4, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.2);
+        doc.setTextColor(st.rgb[0], st.rgb[1], st.rgb[2]);
+        doc.text(safePdfText(`STATUS: ${st.label}`), cx + cardW / 2, cy + 14.9, { align: 'center', baseline: 'middle' });
+
+        // Strip ringkasan Alur, DOT, Usia tepat di bawah status & di atas foto
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(cx + 3, cy + 20.5, cardW - 6, 9, 1.2, 1.2, 'FD');
+        const mW = (cardW - 6) / 3;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6);
+        doc.setTextColor(100, 116, 139);
+        doc.text('ALUR (mm)', cx + 3 + mW * 0.5, cy + 23.6, { align: 'center' });
+        doc.text('KODE DOT', cx + 3 + mW * 1.5, cy + 23.6, { align: 'center' });
+        doc.text('USIA BAN', cx + 3 + mW * 2.5, cy + 23.6, { align: 'center' });
+
+        doc.setFontSize(7.5);
+        doc.setTextColor(info.treadSt.rgb[0], info.treadSt.rgb[1], info.treadSt.rgb[2]);
+        doc.text(info.mm !== null ? `${info.mm.toFixed(1)} mm` : '-', cx + 3 + mW * 0.5, cy + 27.6, { align: 'center' });
+        doc.setTextColor(15, 23, 42);
+        doc.text(safePdfText(info.dot.valid ? info.dot.code : (tire.dotCode || '-')), cx + 3 + mW * 1.5, cy + 27.6, { align: 'center' });
+        doc.setTextColor(info.ageSt.rgb[0], info.ageSt.rgb[1], info.ageSt.rgb[2]);
+        doc.text(safePdfText(info.dot.valid ? info.dot.ageShort : '-'), cx + 3 + mW * 2.5, cy + 27.6, { align: 'center' });
+
+        // 3) Dua Bingkai Foto Berdampingan ('contain', tidak memotong angka DOT)
+        const pGap = 3;
+        const pW = (cardW - 6 - pGap) / 2; // 40.5mm
+        const pH = 54;
+        const pY = cy + 35.5;
+
+        const drawPhotoFrame = async (px, label, dataUrl) => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.6);
+          doc.setTextColor(71, 85, 105);
+          doc.text(label, px + pW / 2, pY - 1.8, { align: 'center' });
+
+          doc.setFillColor(241, 245, 249);
+          doc.setDrawColor(203, 213, 225);
+          doc.setLineWidth(0.3);
+          if (dataUrl) {
+            doc.roundedRect(px, pY, pW, pH, 1.5, 1.5, 'FD');
+            const pdfImg = await recompressForPdf(dataUrl, 900, 0.78);
+            const rect = await getContainRect(pdfImg, px + 0.8, pY + 0.8, pW - 1.6, pH - 1.6);
+            doc.addImage(pdfImg, 'JPEG', rect.x, rect.y, rect.w, rect.h, undefined, 'FAST');
+          } else {
+            doc.setLineDashPattern([1.2, 1.2], 0);
+            doc.roundedRect(px, pY, pW, pH, 1.5, 1.5, 'FD');
+            doc.setLineDashPattern([], 0);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.8);
+            doc.setTextColor(148, 163, 184);
+            doc.text('Tidak ada foto', px + pW / 2, pY + pH / 2, { align: 'center', baseline: 'middle' });
+          }
+        };
+
+        await drawPhotoFrame(cx + 3, 'Bukti Alur Ban', tire.treadPhoto);
+        await drawPhotoFrame(cx + 3 + pW + pGap, 'Bukti Kode DOT', tire.dotPhoto);
+
+        // 4) Area detail teknis & catatan AI/manual (maks 3 baris dinamis)
+        const noteY = pY + pH + 3.5;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(cx + 3, noteY, cardW - 6, 19.5, 1.2, 1.2, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.setTextColor(15, 23, 42);
+        const prodLine = info.dot.valid ? `Produksi: ${info.dot.prodLabel} (Usia ${info.dot.ageLabel})` : 'Produksi: Belum terverifikasi';
+        doc.text(safePdfText(prodLine), cx + 5, noteY + 4.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.setTextColor(51, 65, 85);
+        const noteText = safePdfText(`Catatan: ${tire.note || '-'}`);
+        const nLines = doc.splitTextToSize(noteText, cardW - 10).slice(0, 3);
+        doc.text(nLines, cx + 5, noteY + 8.6);
+      }
+
+      drawFooter(2, 2, 'TireCheck AI - Lampiran Bukti Foto A4 (210 x 297 mm)');
+
+      // Export Blob + Base64
+      const blob = doc.output('blob');
+      const dataUri = doc.output('datauristring');
+      const base64 = dataUri.includes(',') ? dataUri.split(',')[1] : dataUri;
+      const fileName = getPdfFileName();
+
+      pdfCache = { blob, fileName, base64, signature: sig };
+
+      const sizeEl = document.getElementById('export-filesize');
+      if (sizeEl) sizeEl.textContent = formatBytes(blob.size);
+      const fnameEl = document.getElementById('export-filename');
+      if (fnameEl) fnameEl.textContent = fileName;
+
+      return pdfCache;
+    }
+
+    async function downloadVectorPdf() {
+      try {
+        showToast('Membuat PDF A4 Vector HD...', 'info');
+        const res = await buildVectorPdf();
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = res.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        saveToHistory();
+        showToast(`PDF A4 HD (${formatBytes(res.blob.size)}) berhasil diunduh!`, 'success');
+        // Simpan otomatis hanya ke Google Drive pemilik tanpa login pengunjung
+        if (workspaceConfigPromise) await workspaceConfigPromise;
+        if (autoSaveConfigured) {
+          autoSavePdfToDrive({ silent: true });
+        }
+      } catch (err) {
+        showToast('Gagal membuat PDF: ' + err.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 9. GOOGLE DRIVE & SHEETS (25 KOLOM)
+    // =========================================================================
+    function build25ColRow() {
+      const evAll = evaluateAll();
+      const tRow = (k) => {
+        const info = evAll.map[k];
+        return [
+          info.mm !== null ? info.mm.toFixed(1) : '-',
+          info.dot.valid ? info.dot.code : (state.tires[k].dotCode || '-'),
+          info.finalSt.label
+        ];
+      };
+      return [
+        state.docId,
+        formatDateIndo(state.date),
+        state.customer || '-',
+        normalizeWaPhone(state.phone).display || '-',
+        (state.nopol || '-').toUpperCase(),
+        state.vehicle || '-',
+        state.odometer || '-',
+        state.inspector || '-',
+        state.branch || '-',
+        evAll.overall.label,
+        ...tRow('FL'),
+        ...tRow('FR'),
+        ...tRow('RL'),
+        ...tRow('RR'),
+        state.generalNotes || '-',
+        getPdfFileName(),
+        state.driveUrl || '-'
+      ];
+    }
+
+    function getDriveFolderUrl(rawId) {
+      const id = extractClientId(rawId, /\/folders\/([A-Za-z0-9_-]{10,120})/, DEFAULT_DRIVE_FOLDER_ID);
+      return `https://drive.google.com/drive/folders/${id}`;
+    }
+
+    function getSpreadsheetUrl(rawId) {
+      const id = extractClientId(rawId, /\/spreadsheets\/d\/([A-Za-z0-9_-]{10,120})/, DEFAULT_SPREADSHEET_ID);
+      return `https://docs.google.com/spreadsheets/d/${id}/edit?gid=0#gid=0`;
+    }
+
+    function extractClientId(raw, regex, fallback) {
+      if (typeof raw !== 'string' || !raw.trim()) return fallback;
+      const t = raw.trim();
+      const m = t.match(regex);
+      if (m) return m[1];
+      if (/^[A-Za-z0-9_-]{10,120}$/.test(t)) return t;
+      return fallback;
+    }
+
+    function openDriveConfirmModal(info, pdfObj) {
+      return new Promise((resolve) => {
+        driveConfirmResolver = resolve;
+        document.getElementById('confirm-pdf-name').textContent = pdfObj.fileName;
+        document.getElementById('confirm-pdf-size').textContent = formatBytes(pdfObj.blob.size);
+        document.getElementById('confirm-folder-name').textContent = info?.folder?.name || settings.driveFolderId || DEFAULT_DRIVE_FOLDER_ID;
+        document.getElementById('confirm-sheet-title').textContent = info?.spreadsheet?.title || settings.spreadsheetId || DEFAULT_SPREADSHEET_ID;
+        document.getElementById('confirm-sheet-tab').textContent = info?.spreadsheet?.sheetName || 'Tab utama (gid=0)';
+        const veh = `${(state.nopol || 'TANPA NOPOL').toUpperCase()} — ${state.customer || 'Tanpa Nama'}`;
+        document.getElementById('confirm-vehicle-summary').textContent = veh;
+        document.getElementById('driveConfirmModal').classList.remove('hidden');
+      });
+    }
+
+    function resolveDriveConfirm(confirmed) {
+      document.getElementById('driveConfirmModal').classList.add('hidden');
+      if (driveConfirmResolver) {
+        const fn = driveConfirmResolver;
+        driveConfirmResolver = null;
+        fn(Boolean(confirmed));
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      if (!window.workspaceAuth) {
+        showToast('Layanan Google Sign-In sedang dimuat, coba sebentar lagi.', 'warning');
+        return false;
+      }
+      try {
+        const res = await window.workspaceAuth.signIn();
+        if (res?.user) {
+          showToast(`Masuk sebagai ${res.user.email || res.user.displayName || 'Akun Google'}`, 'success');
+          await refreshWorkspaceInfo();
+          return true;
+        }
+        return false;
+      } catch (err) {
+        showToast('Login Google dibatalkan atau terblokir. Izinkan popup dan coba lagi.', 'warning');
+        return false;
+      }
+    }
+
+    async function handleGoogleSignOut() {
+      if (!window.workspaceAuth) return;
+      await window.workspaceAuth.signOut();
+      workspaceInfo = null;
+      updateStatusIndicators();
+      showToast('Anda telah keluar dari akun Google.', 'info');
+    }
+
+    async function refreshWorkspaceInfo() {
+      if (!window.workspaceAuth) return null;
+      const token = await window.workspaceAuth.getAccessToken();
+      if (!token) {
+        workspaceInfo = null;
+        updateStatusIndicators();
+        return null;
+      }
+      try {
+        const params = new URLSearchParams({
+          folderId: settings.driveFolderId || DEFAULT_DRIVE_FOLDER_ID,
+          spreadsheetId: settings.spreadsheetId || DEFAULT_SPREADSHEET_ID
+        });
+        const resp = await fetch(`/api/workspace/info?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (resp.status === 401) {
+          window.workspaceAuth.handleUnauthorized();
+          workspaceInfo = null;
+          updateStatusIndicators();
+          return null;
+        }
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok || json.status === 'error') {
+          throw new Error(json.message || `HTTP ${resp.status}`);
+        }
+        workspaceInfo = json;
+        updateStatusIndicators();
+        return json;
+      } catch (err) {
+        const detailEl = document.getElementById('status-workspace-detail');
+        if (detailEl) detailEl.textContent = err.message;
+        return null;
+      }
+    }
+
+    async function loadWorkspaceServerConfig() {
+      try {
+        const resp = await fetch('/api/workspace/config');
+        if (!resp.ok) return;
+        const cfg = await resp.json();
+        autoSaveConfigured = Boolean(cfg.autoSaveConfigured);
+        updateStatusIndicators();
+      } catch (e) {}
+    }
+
+    async function autoSavePdfToDrive({ silent = false } = {}) {
+      const box = document.getElementById('drive-status-box');
+      const btn = document.getElementById('btn-upload-drive');
+      if (autoSaveInFlight) return state.driveUrl || null;
+
+      try {
+        autoSaveInFlight = true;
+        const pdfObj = await buildVectorPdf();
+        if (lastAutoSavedSignature && lastAutoSavedSignature === pdfObj.signature && state.driveUrl) {
+          if (!silent) showToast('PDF ini sudah tersimpan otomatis di Google Drive!', 'info');
+          return state.driveUrl;
+        }
+
+        if (box) {
+          box.className = 'rounded-xl p-4 border text-xs bg-slate-50 border-slate-200 text-slate-700';
+          box.innerHTML = '⏳ Menyimpan otomatis PDF A4 Vector HD ke Google Drive &amp; Sheets...';
+          box.classList.remove('hidden');
+        }
+        if (btn && !silent) btn.disabled = true;
+
+        if (!autoSaveConfigured) {
+          await loadWorkspaceServerConfig();
+        }
+        if (!autoSaveConfigured) {
+          if (!silent) {
+            throw new Error('Penyimpanan ke Google Drive pemilik belum aktif di server.');
+          }
+          return null;
+        }
+
+        const payloadStr = JSON.stringify({
+          fileName: pdfObj.fileName,
+          nopol: state.nopol || '',
+          pdfBase64: pdfObj.base64,
+          logRow: build25ColRow()
+        });
+
+        let resp = null;
+        let lastNetErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            resp = await fetch('/api/workspace/save-report-auto', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payloadStr
+            });
+            lastNetErr = null;
+            break;
+          } catch (netErr) {
+            lastNetErr = netErr;
+            if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+          }
+        }
+        if (lastNetErr || !resp) {
+          throw new Error(`Koneksi ke server terputus saat mengunggah PDF (${formatBytes(pdfObj.blob.size)}). Periksa jaringan lalu coba lagi.`);
+        }
+
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok || json.status === 'error') {
+          throw new Error(json.message || `Gagal menyimpan ke Drive pemilik (HTTP ${resp.status}).`);
+        }
+
+        state.driveUrl = json.fileUrl || json.downloadUrl || '';
+        lastAutoSavedSignature = pdfObj.signature;
+        saveToHistory();
+        updateStatusIndicators();
+
+        const warnNotes = [json.sharingWarning, json.sheetWarning].filter(Boolean);
+        if (box) {
+          box.className = 'rounded-xl p-4 border text-xs sm:text-sm bg-emerald-50 border-emerald-200 text-emerald-900';
+          box.innerHTML = `<b>Otomatis tersimpan ke Google Drive pemilik!</b><br/>File: <span class="font-mono font-bold">${escHtml(json.fileName || pdfObj.fileName)}</span> (${formatBytes(pdfObj.blob.size)})` +
+            (warnNotes.length ? `<br/><span class="text-[11px] text-amber-800">${warnNotes.map(escHtml).join(' ')}</span>` : '') +
+            `<div class="flex flex-wrap gap-2 mt-2">` +
+            (state.driveUrl ? `<a href="${escHtml(state.driveUrl)}" target="_blank" rel="noopener" class="inline-block px-3 py-1.5 rounded-lg bg-safe text-white text-xs font-bold">Buka PDF di Drive ↗</a>` : '') +
+            `<a href="${escHtml(getDriveFolderUrl(DEFAULT_DRIVE_FOLDER_ID))}" target="_blank" rel="noopener" class="inline-block px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-bold">Buka Folder Drive ↗</a>` +
+            `</div>`;
+        }
+        showToast(warnNotes.length ? 'PDF tersimpan di Drive pemilik dengan catatan.' : 'PDF otomatis tersimpan ke Google Drive pemilik!', warnNotes.length ? 'warning' : 'success');
+        return state.driveUrl;
+      } catch (err) {
+        if (box) {
+          box.className = 'rounded-xl p-4 border text-xs bg-red-50 border-red-200 text-red-800';
+          box.innerHTML = `<b>Gagal simpan otomatis ke Drive:</b> ${escHtml(err.message)}`;
+        }
+        showToast(silent ? 'PDF terunduh, tetapi auto-simpan Drive gagal: ' + err.message : 'Gagal simpan Drive: ' + err.message, 'error');
+        return null;
+      } finally {
+        autoSaveInFlight = false;
+        if (btn && !silent) btn.disabled = false;
+      }
+    }
+
+    async function uploadPdfToDrive() {
+      if (workspaceConfigPromise) await workspaceConfigPromise;
+      return autoSavePdfToDrive({ silent: false });
+    }
+
+    // =========================================================================
+    // 10. MODAL & AKSI KIRIM WHATSAPP PDF A4
+    // =========================================================================
+    function buildWaMessage(customDriveUrl = '') {
+      const evAll = evaluateAll();
+      const driveLink = customDriveUrl || state.driveUrl || '';
+      const recs = getRecommendations(evAll);
+      const lineTire = (k) => {
+        const info = evAll.map[k];
+        const mmStr = info.mm !== null ? `${info.mm.toFixed(1)}mm` : '-';
+        const dotStr = info.dot.valid ? `DOT ${info.dot.code} (${info.dot.ageShort})` : 'DOT -';
+        return `• ${k}: ${mmStr} | ${dotStr} | *${info.finalSt.label}*`;
+      };
+
+      const lines = [
+        `*LAPORAN DIAGNOSTIK 4 BAN — TireCheck AI*`,
+        state.branch ? `${state.branch}` : '',
+        `Tanggal: ${formatDateIndo(state.date)} ${state.timeStr || ''}`,
+        `Doc ID: ${state.docId}`,
+        ``,
+        `Pelanggan: *${state.customer || '-'}*`,
+        `Kendaraan: ${state.vehicle || '-'}`,
+        `No. Polisi: *${(state.nopol || '-').toUpperCase()}*`,
+        `Odometer: ${state.odometer ? Number(state.odometer).toLocaleString('id-ID') + ' KM' : '-'}`,
+        ``,
+        `*Status Keseluruhan: ${evAll.overall.label}*`,
+        lineTire('FL'),
+        lineTire('FR'),
+        lineTire('RL'),
+        lineTire('RR'),
+        ``,
+        `*Rekomendasi:*`,
+        recs[0] || '-'
+      ];
+
+      if (driveLink) {
+        lines.push('', `*Unduh Laporan PDF A4 HD:*', ${driveLink}`);
+      } else {
+        lines.push('', `_(Laporan PDF A4 Vector HD 2 halaman terlampir)_`);
+      }
+      return lines.filter(l => l !== undefined).join('\n').replace(/', /g, '\n');
+    }
+
+    async function openWhatsAppModal(historyItem = null) {
+      const modal = document.getElementById('whatsappModal');
+      modal.classList.remove('hidden');
+      document.getElementById('wa-tips-box').classList.add('hidden');
+
+      if (historyItem) {
+        document.getElementById('wa-phone-input').value = historyItem.phone || '';
+        onWaPhoneInput();
+        document.getElementById('wa-message-text').value = historyItem.waText || '';
+        document.getElementById('wa-pdf-status').textContent = 'Riwayat Lokal (Ringkasan + Link Drive)';
+        document.getElementById('wa-drive-status').textContent = historyItem.driveUrl ? 'Link Drive Tersedia' : 'Tidak ada link';
+        document.getElementById('btn-wa-upload-drive').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('wa-phone-input').value = state.phone || '';
+      onWaPhoneInput();
+      document.getElementById('wa-message-text').value = buildWaMessage();
+      document.getElementById('wa-pdf-status').textContent = 'Menyiapkan PDF A4 HD...';
+
+      const upBtn = document.getElementById('btn-wa-upload-drive');
+      if (state.driveUrl) {
+        document.getElementById('wa-drive-status').textContent = 'Tersedia (Sudah di-upload)';
+        upBtn.classList.add('hidden');
+      } else {
+        document.getElementById('wa-drive-status').textContent = autoSaveConfigured ? 'Siap (Drive Pemilik)' : 'Belum aktif';
+        upBtn.classList.toggle('hidden', !autoSaveConfigured);
+      }
+
+      try {
+        const res = await buildVectorPdf();
+        document.getElementById('wa-pdf-status').textContent = `${res.fileName} (${formatBytes(res.blob.size)})`;
+      } catch (e) {
+        document.getElementById('wa-pdf-status').textContent = 'Gagal menyiapkan PDF';
+      }
+    }
+
+    function closeWhatsAppModal() {
+      document.getElementById('whatsappModal').classList.add('hidden');
+    }
+
+    function onWaPhoneInput() {
+      const val = document.getElementById('wa-phone-input').value;
+      const norm = normalizeWaPhone(val);
+      const hint = document.getElementById('wa-phone-formatted');
+      if (!norm.digits) {
+        hint.textContent = 'Format: belum diisi (bisa kirim via Share Sheet / pilih kontak manual di WA)';
+      } else {
+        hint.textContent = `Tujuan WA: ${norm.display} (wa.me/${norm.digits})`;
+      }
+    }
+
+    async function uploadDriveFromWaModal() {
+      const btn = document.getElementById('btn-wa-upload-drive');
+      btn.disabled = true;
+      btn.textContent = 'Mengunggah...';
+      const url = await uploadPdfToDrive();
+      btn.disabled = false;
+      btn.textContent = 'Upload & Sisipkan';
+      if (url) {
+        document.getElementById('wa-drive-status').textContent = 'Tersedia (Sudah di-upload)';
+        btn.classList.add('hidden');
+        document.getElementById('wa-message-text').value = buildWaMessage(url);
+      }
+    }
+
+    async function sendWaNativeShare() {
+      const tips = document.getElementById('wa-tips-box');
+      const msg = document.getElementById('wa-message-text').value;
+      try {
+        const pdfObj = await buildVectorPdf();
+        const pdfFile = new File([pdfObj.blob], pdfObj.fileName, { type: 'application/pdf' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            files: [pdfFile],
+            title: pdfObj.fileName,
+            text: msg
+          });
+          showToast('File PDF berhasil dikirim ke Share Sheet!', 'success');
+          if (workspaceConfigPromise) await workspaceConfigPromise;
+          if (autoSaveConfigured) {
+            autoSavePdfToDrive({ silent: true });
+          }
+          return;
+        }
+        // Fallback desktop
+        tips.classList.remove('hidden');
+        tips.innerHTML = 'Browser desktop ini belum mendukung lampiran file langsung via Share API. Silakan klik tombol <b>"Buka Chat WA + Unduh PDF A4"</b> di bawah untuk mengunduh PDF lalu melampirkannya di WhatsApp Web/Desktop.';
+        showToast('Gunakan tombol "Buka Chat WA + Unduh PDF A4" untuk perangkat ini.', 'warning');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Share gagal: ' + err.message, 'error');
+        }
+      }
+    }
+
+    async function sendWaOpenChatAndDownload() {
+      const tips = document.getElementById('wa-tips-box');
+      const msg = document.getElementById('wa-message-text').value;
+      const norm = normalizeWaPhone(document.getElementById('wa-phone-input').value);
+      try {
+        await downloadVectorPdf();
+        const encoded = encodeURIComponent(msg);
+        const waUrl = norm.digits ? `https://wa.me/${norm.digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+        window.open(waUrl, '_blank', 'noopener');
+        tips.classList.remove('hidden');
+        tips.innerHTML = `<b>PDF A4 HD sudah diunduh (${escHtml(getPdfFileName())}).</b><br/>Klik ikon <b>Klip (Lampiran) &rarr; Dokumen</b> di WhatsApp dan pilih file tersebut.`;
+      } catch (err) {
+        showToast('Gagal membuka WhatsApp: ' + err.message, 'error');
+      }
+    }
+
+    function copyWaMessage() {
+      const ta = document.getElementById('wa-message-text');
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Teks pesan WhatsApp berhasil disalin!', 'success');
+      } catch (e) {
+        showToast('Gagal menyalin pesan.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 11. UI RENDER: DIAGRAM INTERAKTIF, KARTU 4 BAN & PREVIEW A4
+    // =========================================================================
+    function buildCarSvg(evAll, interactive = true) {
+      const node = (k, tx, ty, bx, align) => {
+        const info = evAll.map[k];
+        const col = info.finalSt.hex;
+        const bg = info.finalSt.bgHex;
+        const clk = interactive ? `style="cursor:pointer" onclick="jumpToTire('${k}')"` : '';
+        return `
+          <g ${clk}>
+            <rect x="${tx}" y="${ty}" width="24" height="50" rx="6" fill="${col}" stroke="#0f172a" stroke-width="2"/>
+            <rect x="${bx}" y="${ty}" width="64" height="50" rx="8" fill="${bg}" stroke="${col}" stroke-width="1.5"/>
+            <text x="${bx + 32}" y="${ty + 15}" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">${k}</text>
+            <text x="${bx + 32}" y="${ty + 30}" text-anchor="middle" font-size="11" font-weight="800" fill="${col}">${info.mm !== null ? info.mm.toFixed(1) + ' mm' : '-'}</text>
+            <text x="${bx + 32}" y="${ty + 42}" text-anchor="middle" font-size="8.5" font-weight="600" fill="#334155">${info.dot.valid ? info.dot.ageShort : 'DOT -'}</text>
+          </g>
+        `;
+      };
+      return `
+        <svg viewBox="0 0 300 280" class="w-full h-auto max-w-[260px] select-none" xmlns="http://www.w3.org/2000/svg">
+          <text x="150" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" letter-spacing="1">▲ DEPAN ▲</text>
+          <rect x="98" y="28" width="104" height="224" rx="26" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+          <rect x="112" y="76" width="76" height="32" rx="8" fill="#1e293b"/>
+          <rect x="115" y="114" width="70" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="114" y="182" width="72" height="24" rx="7" fill="#1e293b"/>
+          <text x="150" y="149" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">TireCheck AI</text>
+          ${node('FL', 72, 46, 2, 'left')}
+          ${node('FR', 204, 46, 234, 'right')}
+          ${node('RL', 72, 184, 2, 'left')}
+          ${node('RR', 204, 184, 234, 'right')}
+          <text x="150" y="272" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" letter-spacing="1">▼ BELAKANG ▼</text>
+        </svg>
+      `;
+    }
+
+    function jumpToTire(k) {
+      const el = document.getElementById(`card-${k}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-diagRed');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-diagRed'), 1200);
+      }
+    }
+
+    function initTireCardShells() {
+      document.getElementById('tire-cards-grid').innerHTML = TIRE_KEYS.map(k => `<div id="card-${k}" class="rounded-2xl transition"></div>`).join('');
+    }
+
+    function renderTireCard(k) {
+      const el = document.getElementById(`card-${k}`);
+      if (!el) return;
+      const t = state.tires[k];
+      const info = evaluateTire(t);
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-navy text-white flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">${TIRE_LABEL[k].full}</h3>
+              <p class="text-[10px] text-slate-300">${t.aiConfidence ? `Confidence AI: ${escHtml(t.aiConfidence)}` : 'Input Foto AI / Manual'}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${info.finalSt.tw}">${info.finalSt.label}</span>
+          </div>
+          <div class="p-4 space-y-3.5">
+            <!-- 2 Foto -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-slate-700 mb-1">Foto Alur Ban</p>
+                ${t.treadPhoto ? `
+                  <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <img src="${t.treadPhoto}" class="w-full h-full object-contain" alt="Alur ${k}"/>
+                    <button type="button" onclick="removeTirePhoto('${k}','treadPhoto')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-diagRed text-white text-xs font-bold shadow">✕</button>
+                  </div>
+                ` : `
+                  <label class="flex flex-col items-center justify-center gap-1 aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 hover:border-diagRed bg-slate-50 cursor-pointer transition p-2 text-center">
+                    <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span class="text-[10px] font-semibold text-slate-600">Upload / Foto Alur</span>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onTirePhoto(event,'${k}','treadPhoto')"/>
+                  </label>
+                `}
+              </div>
+              <div>
+                <p class="text-[11px] font-bold text-slate-700 mb-1">Foto Kode DOT</p>
+                ${t.dotPhoto ? `
+                  <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <img src="${t.dotPhoto}" class="w-full h-full object-contain" alt="DOT ${k}"/>
+                    <button type="button" onclick="removeTirePhoto('${k}','dotPhoto')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-diagRed text-white text-xs font-bold shadow">✕</button>
+                  </div>
+                ` : `
+                  <label class="flex flex-col items-center justify-center gap-1 aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 hover:border-diagRed bg-slate-50 cursor-pointer transition p-2 text-center">
+                    <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    <span class="text-[10px] font-semibold text-slate-600">Upload / Foto DOT</span>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onTirePhoto(event,'${k}','dotPhoto')"/>
+                  </label>
+                `}
+              </div>
+            </div>
+
+            <button type="button" onclick="analyzeTireAI('${k}')" ${t.aiLoading ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-navy hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              ${t.aiLoading ? '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full spin"></span> Menganalisa AI...' : `Analisa AI Ban ${k}`}
+            </button>
+            ${t.aiError ? `<p class="text-[11px] text-diagRed bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">${escHtml(t.aiError)}</p>` : ''}
+
+            <!-- Inputs Alur & DOT -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Alur Ban (mm)</label>
+                <input type="number" step="0.1" min="0" max="10" value="${escHtml(t.treadMm)}" placeholder="0.0" oninput="setTireVal('${k}','treadMm',this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-diagRed/30"/>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${info.treadSt.tw}">Alur: ${info.treadSt.label}</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Kode DOT (WWYY)</label>
+                <input type="text" maxlength="6" value="${escHtml(t.dotCode)}" placeholder="4224" oninput="setTireVal('${k}','dotCode',this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-diagRed/30"/>
+                ${info.dot.valid
+                  ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${info.ageSt.tw}">Usia: ${info.dot.ageShort} (${info.ageSt.label})</span>`
+                  : (!info.dot.empty
+                    ? `<p class="text-[10px] text-warn mt-1 leading-tight">${escHtml(info.dot.warning)}</p>`
+                    : `<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${STATUS.NONE.tw}">Usia: -</span>`)}
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Catatan Ban ${k}</label>
+              <textarea rows="2" placeholder="Catatan teknis / temuan AI..." oninput="setTireVal('${k}','note',this.value,false)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-diagRed/30">${escHtml(t.note)}</textarea>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function onTirePhoto(event, k, field) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await prepareImageFile(file, 1400, 0.90);
+        state.tires[k][field] = dataUrl;
+        invalidatePdfCache();
+        renderTireCard(k);
+        renderOverviewAndPreview();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    function removeTirePhoto(k, field) {
+      state.tires[k][field] = null;
+      invalidatePdfCache();
+      renderTireCard(k);
+      renderOverviewAndPreview();
+    }
+
+    function setTireVal(k, field, val, rerender = true) {
+      state.tires[k][field] = val;
+      invalidatePdfCache();
+      if (rerender) renderTireCard(k);
+      renderOverviewAndPreview();
+    }
+
+    function renderOverviewAndPreview() {
+      const evAll = evaluateAll();
+      document.getElementById('interactive-car-container').innerHTML = buildCarSvg(evAll, true);
+      const ovBadge = document.getElementById('step2-overall-badge');
+      ovBadge.textContent = `KESELURUHAN: ${evAll.overall.label}`;
+      ovBadge.className = `self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-extrabold border ${evAll.overall.tw}`;
+
+      document.getElementById('quick-tiles').innerHTML = TIRE_KEYS.map(k => {
+        const i = evAll.map[k];
+        return `
+          <button type="button" onclick="jumpToTire('${k}')" class="p-2.5 rounded-xl border text-left ${i.finalSt.tw} transition hover:shadow-sm">
+            <div class="flex justify-between text-xs font-extrabold"><span>${k}</span><span class="text-[9px]">${i.finalSt.label}</span></div>
+            <p class="text-sm font-black mt-0.5">${i.mm !== null ? i.mm.toFixed(1) + ' mm' : '-'}</p>
+            <p class="text-[10px] opacity-80">${i.dot.valid ? 'DOT ' + i.dot.code : 'DOT -'}</p>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('export-filename').textContent = getPdfFileName();
+      renderHtmlPreviewSheets(evAll);
+    }
+
+    function renderHtmlPreviewSheets(evAll) {
+      const recs = getRecommendations(evAll);
+      const ov = evAll.overall;
+
+      // Sheet 1
+      document.getElementById('preview-sheet-1').innerHTML = `
+        <div class="p-7 flex flex-col justify-between min-h-[1123px]">
+          <div class="space-y-4">
+            <div class="bg-navy text-white rounded-xl p-4 relative overflow-hidden flex items-start justify-between">
+              <div class="absolute bottom-0 inset-x-0 h-1.5 bg-diagRed"></div>
+              <div>
+                <h2 class="text-xl font-black tracking-tight">FORM DIAGNOSTIC - PEMERIKSAAN 4 BAN</h2>
+                <p class="text-xs text-slate-300 mt-0.5">${escHtml(state.branch || 'TireCheck AI - Layanan Diagnostik Ban Standar A4')}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-mono font-bold">${escHtml(state.docId)}</p>
+                <p class="text-[11px] text-slate-300">${escHtml(formatDateIndo(state.date))} ${escHtml(state.timeStr)}</p>
+                <span class="inline-block mt-1 px-2.5 py-0.5 rounded text-[10px] font-extrabold text-white" style="background:${ov.hex};">${ov.label}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-6 gap-y-2 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs">
+              <div><span class="text-slate-500 font-semibold">Nama Pelanggan:</span> <b>${escHtml(state.customer || '-')}</b></div>
+              <div><span class="text-slate-500 font-semibold">No. Polisi:</span> <b>${escHtml((state.nopol || '-').toUpperCase())}</b></div>
+              <div><span class="text-slate-500 font-semibold">No. WhatsApp:</span> <b>${escHtml(normalizeWaPhone(state.phone).display || '-')}</b></div>
+              <div><span class="text-slate-500 font-semibold">Merk/Model/Thn:</span> <b>${escHtml(state.vehicle || '-')}</b></div>
+              <div><span class="text-slate-500 font-semibold">Odometer:</span> <b>${state.odometer ? Number(state.odometer).toLocaleString('id-ID') + ' KM' : '-'}</b></div>
+              <div><span class="text-slate-500 font-semibold">Pemeriksa / SA:</span> <b>${escHtml(state.inspector || '-')}</b></div>
+              <div class="col-span-2 pt-1 border-t border-slate-200"><span class="text-slate-500 font-semibold">Catatan Umum:</span> ${escHtml(state.generalNotes || '-')}</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="border border-slate-200 rounded-xl p-3 flex flex-col items-center">
+                <p class="text-[11px] font-extrabold uppercase text-navy mb-1">Diagram Posisi 4 Ban</p>
+                ${buildCarSvg(evAll, false)}
+              </div>
+              <div class="border border-slate-200 rounded-xl p-3 flex flex-col justify-between">
+                <p class="text-[11px] font-extrabold uppercase text-navy text-center mb-1">Grafik Ketebalan Alur Ban (mm)</p>
+                <div class="flex-1 flex items-end justify-around gap-3 pt-4 pb-2 px-4 border-b border-slate-300 relative h-[180px]">
+                  <div class="absolute inset-x-0 border-t-2 border-dashed border-safe text-[9px] font-bold text-safe text-right pr-1" style="bottom:30%;">3.0 mm Aman</div>
+                  <div class="absolute inset-x-0 border-t-2 border-dashed border-diagRed text-[9px] font-bold text-diagRed text-right pr-1" style="bottom:16%;">1.6 mm Wajib Ganti</div>
+                  ${TIRE_KEYS.map(k => {
+                    const i = evAll.map[k];
+                    const hPct = i.mm !== null ? Math.min(100, (i.mm / 10) * 100) : 0;
+                    return `
+                      <div class="flex flex-col items-center flex-1 z-10 h-full justify-end">
+                        <span class="text-[10px] font-extrabold mb-0.5" style="color:${i.treadSt.hex};">${i.mm !== null ? i.mm.toFixed(1) : '-'}</span>
+                        <div class="w-10 rounded-t-md" style="height:${hPct}%; background:${i.treadSt.hex};"></div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="flex justify-around text-xs font-extrabold text-navy pt-1">
+                  ${TIRE_KEYS.map(k => `<span>${k}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-[11px] border-collapse">
+                <thead class="bg-navy text-white">
+                  <tr>
+                    <th class="py-2 px-3 text-left">Posisi</th>
+                    <th class="py-2 px-2 text-center">Alur (mm)</th>
+                    <th class="py-2 px-2 text-center">Status Alur</th>
+                    <th class="py-2 px-2 text-center">Kode DOT</th>
+                    <th class="py-2 px-2 text-center">Produksi &amp; Usia</th>
+                    <th class="py-2 px-2 text-center">Status Usia</th>
+                    <th class="py-2 px-2 text-center">Status Akhir</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${TIRE_KEYS.map((k, idx) => {
+                    const i = evAll.map[k];
+                    return `
+                      <tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
+                        <td class="py-2 px-3 font-bold">${TIRE_LABEL[k].short} (${k})</td>
+                        <td class="py-2 px-2 text-center font-bold" style="color:${i.treadSt.hex};">${i.mm !== null ? i.mm.toFixed(1) + ' mm' : '-'}</td>
+                        <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${i.treadSt.tw}">${i.treadSt.label}</span></td>
+                        <td class="py-2 px-2 text-center font-mono font-bold">${escHtml(i.dot.valid ? i.dot.code : (state.tires[k].dotCode || '-'))}</td>
+                        <td class="py-2 px-2 text-center">${escHtml(i.dot.valid ? `${i.dot.prodLabel} (${i.dot.ageLabel})` : '-')}</td>
+                        <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${i.ageSt.tw}">${i.ageSt.label}</span></td>
+                        <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${i.finalSt.tw}">${i.finalSt.label}</span></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="text-[10px] text-slate-600 flex justify-between px-1">
+              <span>Alur: &lt; 1.6 mm Wajib Ganti | 1.6-2.9 mm Waspada | &ge; 3.0 mm Aman</span>
+              <span>Usia DOT: &ge; 5.0 thn Wajib Ganti | 3.0-4.9 thn Waspada | &lt; 3.0 thn Aman</span>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 border-l-4 border-l-navy rounded-xl p-4">
+              <p class="text-xs font-extrabold uppercase text-navy mb-1">Rekomendasi &amp; Tindakan Servis</p>
+              <ul class="text-xs text-slate-700 list-disc pl-4 space-y-1">
+                ${recs.map(r => `<li>${escHtml(r)}</li>`).join('')}
+              </ul>
+            </div>
+
+            <div class="grid grid-cols-2 gap-16 pt-8 text-center text-xs">
+              <div>
+                <p class="font-bold text-slate-600 mb-14">Pemeriksa / Service Advisor</p>
+                <div class="border-t border-slate-400 pt-1 font-bold text-navy">${escHtml(state.inspector || '( .............................. )')}</div>
+              </div>
+              <div>
+                <p class="font-bold text-slate-600 mb-14">Pelanggan / Pemilik Kendaraan</p>
+                <div class="border-t border-slate-400 pt-1 font-bold text-navy">${escHtml(state.customer || '( .............................. )')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 flex justify-between text-[10px] text-slate-500 font-semibold">
+            <span>TireCheck AI - Laporan Diagnostik Standar A4 (210 x 297 mm) | Halaman 1 dari 2</span>
+            <span>${escHtml((state.nopol || '-').toUpperCase())} | ${escHtml(formatDateIndo(state.date))}</span>
+          </div>
+        </div>
+      `;
+
+      // Sheet 2
+      document.getElementById('preview-sheet-2').innerHTML = `
+        <div class="p-7 flex flex-col justify-between min-h-[1123px]">
+          <div class="space-y-4">
+            <div class="bg-navy text-white rounded-xl px-4 py-3 relative overflow-hidden flex items-center justify-between">
+              <div class="absolute bottom-0 inset-x-0 h-1 bg-diagRed"></div>
+              <div>
+                <h2 class="text-base font-black">LAMPIRAN BUKTI FOTO &amp; DETAIL PER BAN</h2>
+                <p class="text-[11px] text-slate-300">${escHtml((state.nopol || '-').toUpperCase())} | ${escHtml(state.customer || '-')} | ${escHtml(formatDateIndo(state.date))}</p>
+              </div>
+              <span class="font-mono text-xs font-bold">${escHtml(state.docId)}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              ${TIRE_KEYS.map(k => {
+                const t = state.tires[k];
+                const i = evAll.map[k];
+                return `
+                  <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    <div class="bg-navy text-white px-3 py-2 text-xs font-extrabold">${TIRE_LABEL[k].full}</div>
+                    <div class="p-3 space-y-2.5">
+                      <div class="text-center py-1.5 rounded-lg border font-extrabold text-xs ${i.finalSt.tw}">STATUS: ${i.finalSt.label}</div>
+                      <div class="grid grid-cols-3 text-center bg-slate-50 border border-slate-200 rounded-lg py-1.5 text-[10px]">
+                        <div><p class="text-slate-500 font-bold">ALUR</p><p class="font-extrabold" style="color:${i.treadSt.hex};">${i.mm !== null ? i.mm.toFixed(1) + ' mm' : '-'}</p></div>
+                        <div><p class="text-slate-500 font-bold">DOT</p><p class="font-mono font-extrabold">${escHtml(i.dot.valid ? i.dot.code : (t.dotCode || '-'))}</p></div>
+                        <div><p class="text-slate-500 font-bold">USIA</p><p class="font-extrabold" style="color:${i.ageSt.hex};">${i.dot.valid ? i.dot.ageShort : '-'}</p></div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <p class="text-[9px] font-bold text-center text-slate-600 mb-1">Bukti Alur Ban</p>
+                          <div class="aspect-[4/3] rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
+                            ${t.treadPhoto ? `<img src="${t.treadPhoto}" class="w-full h-full object-contain"/>` : `<span class="text-[10px] text-slate-400">Tidak ada foto</span>`}
+                          </div>
+                        </div>
+                        <div>
+                          <p class="text-[9px] font-bold text-center text-slate-600 mb-1">Bukti Kode DOT</p>
+                          <div class="aspect-[4/3] rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
+                            ${t.dotPhoto ? `<img src="${t.dotPhoto}" class="w-full h-full object-contain"/>` : `<span class="text-[10px] text-slate-400">Tidak ada foto</span>`}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-[10px] text-slate-700 leading-snug min-h-[54px]">
+                        <p class="font-bold text-navy">${escHtml(i.dot.valid ? `Produksi: ${i.dot.prodLabel} (${i.dot.ageLabel})` : 'Produksi: Belum terverifikasi')}</p>
+                        <p class="mt-0.5">Catatan: ${escHtml(t.note || '-')}</p>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 flex justify-between text-[10px] text-slate-500 font-semibold">
+            <span>TireCheck AI - Lampiran Bukti Foto A4 (210 x 297 mm) | Halaman 2 dari 2</span>
+            <span>${escHtml(state.branch || 'TireCheck AI')}</span>
+          </div>
+        </div>
+      `;
+
+      scaleA4Previews();
+    }
+
+    function scaleA4Previews() {
+      [1, 2].forEach(num => {
+        const outer = document.getElementById(`preview-outer-${num}`);
+        const sheet = document.getElementById(`preview-sheet-${num}`);
+        if (!outer || !sheet) return;
+        const w = outer.offsetWidth || window.innerWidth - 24;
+        const scale = Math.min(1, w / 794);
+        sheet.style.transform = `scale(${scale})`;
+        outer.style.height = `${Math.ceil(1123 * scale)}px`;
+      });
+    }
+
+    // =========================================================================
+    // 12. NAVIGASI, PENGATURAN & RIWAYAT LOKAL
+    // =========================================================================
+    function goToStep(stepNum) {
+      state.step = stepNum;
+      document.querySelectorAll('.step-section').forEach((el, i) => {
+        el.classList.toggle('hidden', i + 1 !== stepNum);
+      });
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        const s = Number(btn.dataset.step);
+        const badge = btn.querySelector('.step-num');
+        if (s === stepNum) {
+          btn.classList.add('border-diagRed', 'text-diagRed', 'font-bold');
+          btn.classList.remove('border-transparent', 'font-semibold');
+          badge.classList.add('bg-diagRed', 'text-white');
+          badge.classList.remove('bg-slate-200', 'text-slate-600');
+        } else {
+          btn.classList.remove('border-diagRed', 'text-diagRed', 'font-bold');
+          btn.classList.add('border-transparent', 'font-semibold');
+          badge.classList.remove('bg-diagRed', 'text-white');
+          badge.classList.add('bg-slate-200', 'text-slate-600');
+        }
+      });
+
+      const bar = document.getElementById('stickyMobileBar');
+      bar.classList.toggle('hidden', !(stepNum === 3 || stepNum === 4));
+
+      if (stepNum === 3) {
+        renderOverviewAndPreview();
+        setTimeout(scaleA4Previews, 50);
+      }
+      if (stepNum === 4) {
+        renderOverviewAndPreview();
+        renderHistoryTable();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loadSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LS_SETTINGS_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          settings.defaultBranch = typeof raw.defaultBranch === 'string' ? raw.defaultBranch : '';
+          settings.aiModel = VALID_AI_MODELS.includes(raw.aiModel) ? raw.aiModel : 'gemini-helium';
+        }
+      } catch (e) {}
+      // Kunci tujuan selalu ke folder Google Drive pemilik aplikasi
+      settings.driveFolderId = DEFAULT_DRIVE_FOLDER_ID;
+      settings.spreadsheetId = DEFAULT_SPREADSHEET_ID;
+      settings.gasUrl = '';
+      updateStatusIndicators();
+    }
+
+    function updateStatusIndicators() {
+      const ready = Boolean(autoSaveConfigured);
+      const authPrompt = document.getElementById('drive-auth-prompt');
+      if (authPrompt) {
+        authPrompt.classList.toggle('hidden', ready);
+      }
+
+      const ownerFolderUrl = getDriveFolderUrl(DEFAULT_DRIVE_FOLDER_ID);
+      const folderLink = document.getElementById('status-folder-link');
+      if (folderLink) {
+        folderLink.href = ownerFolderUrl;
+        folderLink.textContent = 'Buka Folder Drive ↗';
+      }
+      const settingsFolderLink = document.getElementById('settings-folder-link');
+      if (settingsFolderLink) {
+        settingsFolderLink.href = ownerFolderUrl;
+      }
+      const detailEl = document.getElementById('status-workspace-detail');
+      if (detailEl) {
+        detailEl.textContent = ready
+          ? 'Semua laporan PDF tersimpan otomatis hanya ke folder Google Drive pemilik tanpa login pengunjung.'
+          : 'Laporan hanya dapat disimpan ke folder Google Drive pemilik. Status server saat ini belum aktif.';
+      }
+
+      const dotEl = document.getElementById('dot-settings-status');
+      if (dotEl) dotEl.className = `absolute top-1 right-1 w-2 h-2 rounded-full ${ready ? 'bg-safe' : 'bg-amber-400'}`;
+      const statusAccount = document.getElementById('status-gas-text');
+      if (statusAccount) {
+        statusAccount.textContent = ready ? 'Drive Pemilik (Aktif)' : 'Belum aktif';
+        statusAccount.className = `font-bold ${ready ? 'text-safe' : 'text-warn'}`;
+      }
+      const badgeEl = document.getElementById('export-drive-badge');
+      if (badgeEl) {
+        badgeEl.textContent = ready ? 'Hanya Drive Pemilik (Aktif)' : 'Drive Pemilik Belum Aktif';
+        badgeEl.className = `self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${ready ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+      }
+      const aiEl = document.getElementById('status-ai-text');
+      if (aiEl) aiEl.textContent = 'Aktif (Server)';
+      const modelEl = document.getElementById('status-model-text');
+      if (modelEl) modelEl.textContent = settings.aiModel || 'gemini-helium';
+      const driveLinkEl = document.getElementById('status-drivelink-text');
+      if (driveLinkEl) driveLinkEl.textContent = state.driveUrl ? 'Tersedia' : 'Belum di-upload';
+    }
+
+    function openSettingsModal() {
+      const settingsFolderLink = document.getElementById('settings-folder-link');
+      if (settingsFolderLink) settingsFolderLink.href = getDriveFolderUrl(DEFAULT_DRIVE_FOLDER_ID);
+      document.getElementById('set-ai-model').value = VALID_AI_MODELS.includes(settings.aiModel) ? settings.aiModel : 'gemini-helium';
+      document.getElementById('set-default-branch').value = settings.defaultBranch || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      settings.driveFolderId = DEFAULT_DRIVE_FOLDER_ID;
+      settings.spreadsheetId = DEFAULT_SPREADSHEET_ID;
+      settings.gasUrl = '';
+      const selectedModel = document.getElementById('set-ai-model').value;
+      settings.aiModel = VALID_AI_MODELS.includes(selectedModel) ? selectedModel : 'gemini-helium';
+      settings.defaultBranch = document.getElementById('set-default-branch').value.trim();
+      localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify({
+        aiModel: settings.aiModel,
+        defaultBranch: settings.defaultBranch
+      }));
+      if (!state.branch && settings.defaultBranch) {
+        state.branch = settings.defaultBranch;
+        document.getElementById('inp-branch').value = state.branch;
+      }
+      updateStatusIndicators();
+      closeSettingsModal();
+      showToast('Pengaturan berhasil disimpan!', 'success');
+    }
+
+    function copyCodeGs() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(CODE_GS_TEMPLATE)
+          .then(() => showToast('Code.gs berhasil disalin ke clipboard!', 'success'))
+          .catch(() => showToast('Gagal menyalin otomatis.', 'error'));
+      } else {
+        showToast('Clipboard tidak tersedia.', 'error');
+      }
+    }
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(LS_HISTORY_KEY) || '[]'); } catch (e) { return []; }
+    }
+
+    function saveToHistory() {
+      const evAll = evaluateAll();
+      const entry = {
+        docId: state.docId,
+        date: formatDateIndo(state.date),
+        nopol: (state.nopol || '-').toUpperCase(),
+        customer: state.customer || '-',
+        phone: state.phone || '',
+        vehicle: state.vehicle || '-',
+        overall: evAll.overall.label,
+        overallTw: evAll.overall.tw,
+        driveUrl: state.driveUrl || '',
+        waText: buildWaMessage()
+      };
+      const list = getHistory().filter(x => x.docId !== entry.docId);
+      list.unshift(entry);
+      try { localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {}
+      renderHistoryTable();
+    }
+
+    function renderHistoryTable() {
+      const wrap = document.getElementById('history-table-wrap');
+      const list = getHistory();
+      if (list.length === 0) {
+        wrap.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada riwayat inspeksi tersimpan di perangkat ini.</p>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="w-full text-xs">
+          <thead class="bg-slate-100 text-slate-600 text-left">
+            <tr>
+              <th class="py-2.5 px-4">Doc ID &amp; Tanggal</th>
+              <th class="py-2.5 px-3">Pelanggan / Kendaraan</th>
+              <th class="py-2.5 px-3 text-center">Status</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${list.map((h, i) => `
+              <tr>
+                <td class="py-2.5 px-4 font-mono"><b>${escHtml(h.docId)}</b><br/><span class="text-slate-500 font-sans">${escHtml(h.date)}</span></td>
+                <td class="py-2.5 px-3"><b>${escHtml(h.nopol)}</b> — ${escHtml(h.customer)}<br/><span class="text-slate-500">${escHtml(h.vehicle)}</span></td>
+                <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${escHtml(h.overallTw)}">${escHtml(h.overall)}</span></td>
+                <td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                  ${h.driveUrl ? `<a href="${escHtml(h.driveUrl)}" target="_blank" rel="noopener" class="inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy font-bold">Drive ↗</a>` : ''}
+                  <button type="button" onclick="openWhatsAppFromHistory(${i})" class="px-2.5 py-1.5 rounded-lg bg-waGreen hover:bg-green-700 text-white font-bold">WA</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function openWhatsAppFromHistory(idx) {
+      const item = getHistory()[idx];
+      if (item) openWhatsAppModal(item);
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(LS_HISTORY_KEY);
+      renderHistoryTable();
+      showToast('Seluruh riwayat lokal dihapus.', 'info');
+    }
+
+    function syncStep1Inputs() {
+      document.getElementById('badge-step1-doc').textContent = state.docId;
+      document.getElementById('inp-customer').value = state.customer || '';
+      document.getElementById('inp-phone').value = state.phone || '';
+      document.getElementById('inp-nopol').value = state.nopol || '';
+      document.getElementById('inp-vehicle').value = state.vehicle || '';
+      document.getElementById('inp-odometer').value = state.odometer || '';
+      document.getElementById('inp-date').value = state.date || getTodayISO();
+      document.getElementById('inp-inspector').value = state.inspector || '';
+      document.getElementById('inp-branch').value = state.branch || '';
+      document.getElementById('inp-notes').value = state.generalNotes || '';
+      updatePhonePreviewHint();
+    }
+
+    function updatePhonePreviewHint() {
+      const norm = normalizeWaPhone(state.phone);
+      document.getElementById('phone-preview-hint').textContent = norm.digits
+        ? `Format WA siap: ${norm.display}`
+        : 'Otomatis dinormalisasi ke format +62 untuk kirim WhatsApp.';
+    }
+
+    function refreshAll() {
+      TIRE_KEYS.forEach(k => renderTireCard(k));
+      renderOverviewAndPreview();
+      updateStatusIndicators();
+    }
+
+    // =========================================================================
+    // 13. INISIALISASI (AUTO-RESET BAN SETIAP LOAD)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      workspaceConfigPromise = loadWorkspaceServerConfig();
+      state = createInitialState(); // Auto-reset seluruh input 4 ban tiap halaman dibuka
+      initTireCardShells();
+      syncStep1Inputs();
+      refreshAll();
+      renderHistoryTable();
+
+      // Bind navigasi step
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
+      });
+
+      // Bind header buttons
+      document.getElementById('btn-fill-sample').addEventListener('click', fillSampleData);
+      document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+
+      // Bind Step 1 inputs
+      const map = {
+        'inp-customer': 'customer',
+        'inp-phone': 'phone',
+        'inp-nopol': 'nopol',
+        'inp-vehicle': 'vehicle',
+        'inp-odometer': 'odometer',
+        'inp-date': 'date',
+        'inp-inspector': 'inspector',
+        'inp-branch': 'branch',
+        'inp-notes': 'generalNotes'
+      };
+      Object.entries(map).forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          if (key === 'phone') updatePhonePreviewHint();
+          invalidatePdfCache();
+          renderOverviewAndPreview();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.step === 3) scaleA4Previews();
+      });
+    });
+  </script>
+
+</body>
+</html>
