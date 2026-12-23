@@ -421,15 +421,9 @@
             </div>
 
             <!-- Owner-only Drive Info Box (shown only if server auto-save is unavailable) -->
-            <div id="drive-auth-prompt" class="hidden rounded-xl p-4 border border-amber-200 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p class="text-xs font-bold text-amber-900">Penyimpanan Google Drive Pemilik Belum Aktif</p>
-                <p id="drive-auth-prompt-desc" class="text-[11px] text-amber-800 mt-0.5">Di <b>GitHub Pages</b> (tanpa server), klik <b>Salin Code.gs</b>, deploy sebagai Web App (Akses: <i>Anyone</i>), lalu tempel URL <code class="font-mono bg-amber-100 px-1 rounded">/exec</code> di <b>Pengaturan</b>. Di AI Studio/server, isi <code class="font-mono bg-amber-100 px-1 rounded">GOOGLE_APPS_SCRIPT_URL</code> di Settings &gt; Secrets.</p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="copyCodeGs()" class="px-3 py-2 rounded-lg border border-amber-900/25 bg-white hover:bg-amber-100 text-amber-950 text-xs font-bold whitespace-nowrap">Salin Code.gs</button>
-                <button type="button" onclick="openSettingsToGasUrl()" class="px-3 py-2 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-xs font-bold whitespace-nowrap">Isi URL Web App</button>
-              </div>
+            <div id="drive-auth-prompt" class="hidden rounded-xl p-4 border border-amber-200 bg-amber-50">
+              <p class="text-xs font-bold text-amber-900">Penyimpanan Google Drive Pemilik Belum Aktif</p>
+              <p class="text-[11px] text-amber-800 mt-0.5">Laporan hanya disimpan ke Google Drive pemilik aplikasi tanpa login pengunjung. Hubungi pemilik jika penyimpanan belum tersedia.</p>
             </div>
 
             <!-- Drive Result Box -->
@@ -590,21 +584,12 @@
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <p class="text-xs font-bold text-navy">Folder Google Drive Tujuan</p>
-            <p class="text-[11px] text-slate-500 mt-0.5 font-mono truncate">1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Terkunci otomatis ke folder Drive pemilik aplikasi.</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="copyCodeGs()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-navy text-xs font-bold whitespace-nowrap">Salin Code.gs</button>
-            <a id="settings-folder-link" href="https://drive.google.com/drive/folders/1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap">Buka Folder ↗</a>
-          </div>
-        </div>
-
-        <div>
-          <label for="set-gas-url" class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script <span class="font-normal text-slate-500">(Wajib untuk GitHub Pages)</span></label>
-          <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-diagRed/30" />
-          <p class="text-[11px] text-slate-500 mt-1">Dipakai otomatis saat aplikasi dibuka dari GitHub Pages (tanpa server Node.js). Disimpan di browser ini.</p>
+          <a id="settings-folder-link" href="https://drive.google.com/drive/folders/1lYg8J6wTq52eRVhUPMz8yoxYGhfd1wbW" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap shrink-0">Buka Folder ↗</a>
         </div>
 
         <div>
@@ -875,7 +860,7 @@ function doPost(e) {
     let workspaceInfo = null;
     let driveConfirmResolver = null;
     let serverBackendAvailable = false;
-    let serverAutoSaveConfigured = false;
+    let configCheckDone = false;
     let autoSaveConfigured = false;
     let workspaceConfigPromise = null;
     let lastAutoSavedSignature = '';
@@ -2201,43 +2186,23 @@ function doPost(e) {
       }
     }
 
-    function getValidAppsScriptUrlClient(raw) {
-      if (typeof raw !== 'string' || !raw.trim()) return null;
-      try {
-        const parsed = new URL(raw.trim());
-        if (parsed.protocol !== 'https:' || parsed.hostname !== 'script.google.com') return null;
-        const match = parsed.pathname.match(/^\/macros\/(?:u\/\d+\/)?s\/([A-Za-z0-9_-]+)\/exec\/?$/);
-        if (!match) return null;
-        return `https://script.google.com/macros/s/${match[1]}/exec`;
-      } catch {
-        return null;
-      }
-    }
-
-    function syncAutoSaveStatus() {
-      autoSaveConfigured = Boolean(serverAutoSaveConfigured || getValidAppsScriptUrlClient(settings.gasUrl));
-    }
-
     async function loadWorkspaceServerConfig() {
       try {
         const resp = await fetch('/api/workspace/config');
         const ct = (resp.headers.get('content-type') || '').toLowerCase();
         if (!resp.ok || !ct.includes('application/json')) {
           serverBackendAvailable = false;
-          serverAutoSaveConfigured = false;
-          syncAutoSaveStatus();
-          updateStatusIndicators();
+          autoSaveConfigured = false;
           return;
         }
         const cfg = await resp.json();
         serverBackendAvailable = true;
-        serverAutoSaveConfigured = Boolean(cfg.autoSaveConfigured);
-        syncAutoSaveStatus();
-        updateStatusIndicators();
+        autoSaveConfigured = Boolean(cfg.autoSaveConfigured);
       } catch (e) {
         serverBackendAvailable = false;
-        serverAutoSaveConfigured = false;
-        syncAutoSaveStatus();
+        autoSaveConfigured = false;
+      } finally {
+        configCheckDone = true;
         updateStatusIndicators();
       }
     }
@@ -2265,14 +2230,9 @@ function doPost(e) {
         if (!autoSaveConfigured) {
           await loadWorkspaceServerConfig();
         }
-
-        const directGasUrl = getValidAppsScriptUrlClient(settings.gasUrl);
-        const useServerMode = Boolean(serverAutoSaveConfigured);
-        if (!useServerMode && !directGasUrl) {
+        if (!autoSaveConfigured) {
           if (!silent) {
-            throw new Error(serverBackendAvailable
-              ? 'Penyimpanan ke Google Drive pemilik belum aktif di server.'
-              : 'Mode GitHub Pages: isi URL Web App Google Apps Script di Pengaturan terlebih dahulu.');
+            throw new Error('Penyimpanan ke Google Drive pemilik belum aktif di server.');
           }
           return null;
         }
@@ -2291,20 +2251,12 @@ function doPost(e) {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 45000);
           try {
-            resp = useServerMode
-              ? await fetch('/api/workspace/save-report-auto', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  signal: controller.signal,
-                  body: payloadStr
-                })
-              : await fetch(directGasUrl, {
-                  method: 'POST',
-                  redirect: 'follow',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  signal: controller.signal,
-                  body: payloadStr
-                });
+            resp = await fetch('/api/workspace/save-report-auto', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: payloadStr
+            });
             lastNetErr = null;
             break;
           } catch (netErr) {
@@ -2315,20 +2267,12 @@ function doPost(e) {
           }
         }
         if (lastNetErr || !resp) {
-          const reason = lastNetErr?.name === 'AbortError'
-            ? 'Koneksi melebihi batas waktu.'
-            : (useServerMode
-                ? `Koneksi ke server terputus saat mengunggah PDF (${formatBytes(pdfObj.blob.size)}). Periksa jaringan lalu coba lagi.`
-                : 'Gagal menghubungi Google Apps Script. Pastikan deployment Web App diset "Execute as: Me" dan "Who has access: Anyone".');
-          throw new Error(reason);
+          throw new Error(lastNetErr?.name === 'AbortError'
+            ? 'Koneksi ke server melebihi batas waktu.'
+            : `Koneksi ke server terputus saat mengunggah PDF (${formatBytes(pdfObj.blob.size)}). Periksa jaringan lalu coba lagi.`);
         }
 
-        const rawText = await resp.text();
-        let json = {};
-        try { json = rawText ? JSON.parse(rawText) : {}; } catch { json = {}; }
-        if (!useServerMode && !json.status) {
-          throw new Error('Respons Apps Script tidak valid. Pastikan URL berakhiran /exec dan akses diset "Anyone".');
-        }
+        const json = await resp.json().catch(() => ({}));
         if (!resp.ok || json.status === 'error') {
           throw new Error(json.message || `Gagal menyimpan ke Drive pemilik (HTTP ${resp.status}).`);
         }
@@ -2954,23 +2898,20 @@ function doPost(e) {
         if (raw && typeof raw === 'object') {
           settings.defaultBranch = typeof raw.defaultBranch === 'string' ? raw.defaultBranch : '';
           settings.aiModel = VALID_AI_MODELS.includes(raw.aiModel) ? raw.aiModel : 'gemini-helium';
-          settings.gasUrl = getValidAppsScriptUrlClient(raw.gasUrl) || '';
         }
       } catch (e) {}
       // Kunci tujuan selalu ke folder Google Drive pemilik aplikasi
       settings.driveFolderId = DEFAULT_DRIVE_FOLDER_ID;
       settings.spreadsheetId = DEFAULT_SPREADSHEET_ID;
-      syncAutoSaveStatus();
+      settings.gasUrl = '';
       updateStatusIndicators();
     }
 
     function updateStatusIndicators() {
-      syncAutoSaveStatus();
       const ready = Boolean(autoSaveConfigured);
-      const directMode = !serverAutoSaveConfigured && Boolean(getValidAppsScriptUrlClient(settings.gasUrl));
       const authPrompt = document.getElementById('drive-auth-prompt');
       if (authPrompt) {
-        authPrompt.classList.toggle('hidden', ready);
+        authPrompt.classList.toggle('hidden', ready || !configCheckDone);
       }
 
       const ownerFolderUrl = getDriveFolderUrl(DEFAULT_DRIVE_FOLDER_ID);
@@ -2985,14 +2926,12 @@ function doPost(e) {
       }
       const detailEl = document.getElementById('status-workspace-detail');
       if (detailEl) {
-        if (serverAutoSaveConfigured) {
-          detailEl.textContent = 'Semua laporan PDF tersimpan otomatis ke folder Google Drive pemilik melalui server.';
-        } else if (directMode) {
-          detailEl.textContent = 'Mode langsung aktif (GitHub Pages): PDF dikirim langsung ke Web App Google Apps Script Anda.';
+        if (!configCheckDone) {
+          detailEl.textContent = 'Memeriksa status penyimpanan Google Drive pemilik...';
         } else {
-          detailEl.textContent = serverBackendAvailable
-            ? 'Penyimpanan Drive belum aktif di server. Isi GOOGLE_APPS_SCRIPT_URL di Secrets atau tempel URL Web App di Pengaturan.'
-            : 'GitHub Pages berjalan tanpa server. Tempel URL Web App Google Apps Script di Pengaturan untuk mengaktifkan simpan PDF ke Drive.';
+          detailEl.textContent = ready
+            ? 'Semua laporan PDF tersimpan otomatis hanya ke folder Google Drive pemilik tanpa login pengunjung.'
+            : 'Laporan hanya dapat disimpan ke folder Google Drive pemilik. Status server saat ini belum aktif.';
         }
       }
 
@@ -3000,22 +2939,18 @@ function doPost(e) {
       if (dotEl) dotEl.className = `absolute top-1 right-1 w-2 h-2 rounded-full ${ready ? 'bg-safe' : 'bg-amber-400'}`;
       const statusAccount = document.getElementById('status-gas-text');
       if (statusAccount) {
-        statusAccount.textContent = serverAutoSaveConfigured
-          ? 'Aktif (Server)'
-          : (directMode ? 'Aktif (Langsung)' : 'Belum aktif');
+        statusAccount.textContent = ready ? 'Drive Pemilik (Aktif)' : (configCheckDone ? 'Belum aktif' : 'Memeriksa...');
         statusAccount.className = `font-bold ${ready ? 'text-safe' : 'text-warn'}`;
       }
       const badgeEl = document.getElementById('export-drive-badge');
       if (badgeEl) {
-        badgeEl.textContent = serverAutoSaveConfigured
-          ? 'Drive Pemilik (Aktif - Server)'
-          : (directMode ? 'Drive Pemilik (Aktif - Langsung)' : 'Drive Pemilik Belum Aktif');
+        badgeEl.textContent = ready ? 'Hanya Drive Pemilik (Aktif)' : (configCheckDone ? 'Drive Pemilik Belum Aktif' : 'Memeriksa Server...');
         badgeEl.className = `self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${ready ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
       }
       const aiEl = document.getElementById('status-ai-text');
       if (aiEl) {
-        aiEl.textContent = serverBackendAvailable ? 'Aktif (Server)' : 'Butuh Server';
-        aiEl.className = `font-bold ${serverBackendAvailable ? 'text-safe' : 'text-warn'}`;
+        aiEl.textContent = (!configCheckDone || serverBackendAvailable) ? 'Aktif (Server)' : 'Belum aktif';
+        aiEl.className = `font-bold ${(!configCheckDone || serverBackendAvailable) ? 'text-safe' : 'text-warn'}`;
       }
       const modelEl = document.getElementById('status-model-text');
       if (modelEl) modelEl.textContent = settings.aiModel || 'gemini-helium';
@@ -3026,19 +2961,9 @@ function doPost(e) {
     function openSettingsModal() {
       const settingsFolderLink = document.getElementById('settings-folder-link');
       if (settingsFolderLink) settingsFolderLink.href = getDriveFolderUrl(DEFAULT_DRIVE_FOLDER_ID);
-      const gasInput = document.getElementById('set-gas-url');
-      if (gasInput) gasInput.value = settings.gasUrl || '';
       document.getElementById('set-ai-model').value = VALID_AI_MODELS.includes(settings.aiModel) ? settings.aiModel : 'gemini-helium';
       document.getElementById('set-default-branch').value = settings.defaultBranch || '';
       document.getElementById('settingsModal').classList.remove('hidden');
-    }
-
-    function openSettingsToGasUrl() {
-      openSettingsModal();
-      setTimeout(() => {
-        const gasInput = document.getElementById('set-gas-url');
-        if (gasInput) gasInput.focus();
-      }, 60);
     }
 
     function closeSettingsModal() {
@@ -3048,33 +2973,21 @@ function doPost(e) {
     function saveSettings() {
       settings.driveFolderId = DEFAULT_DRIVE_FOLDER_ID;
       settings.spreadsheetId = DEFAULT_SPREADSHEET_ID;
-      const rawGas = (document.getElementById('set-gas-url')?.value || '').trim();
-      if (rawGas) {
-        const validGas = getValidAppsScriptUrlClient(rawGas);
-        if (!validGas) {
-          showToast('URL Web App tidak valid. Harus format https://script.google.com/macros/s/.../exec', 'error');
-          return;
-        }
-        settings.gasUrl = validGas;
-      } else {
-        settings.gasUrl = '';
-      }
+      settings.gasUrl = '';
       const selectedModel = document.getElementById('set-ai-model').value;
       settings.aiModel = VALID_AI_MODELS.includes(selectedModel) ? selectedModel : 'gemini-helium';
       settings.defaultBranch = document.getElementById('set-default-branch').value.trim();
       localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify({
         aiModel: settings.aiModel,
-        defaultBranch: settings.defaultBranch,
-        gasUrl: settings.gasUrl
+        defaultBranch: settings.defaultBranch
       }));
       if (!state.branch && settings.defaultBranch) {
         state.branch = settings.defaultBranch;
         document.getElementById('inp-branch').value = state.branch;
       }
-      syncAutoSaveStatus();
       updateStatusIndicators();
       closeSettingsModal();
-      showToast(settings.gasUrl ? 'Pengaturan & URL Google Apps Script disimpan!' : 'Pengaturan berhasil disimpan!', 'success');
+      showToast('Pengaturan berhasil disimpan!', 'success');
     }
 
     function copyCodeGs() {
